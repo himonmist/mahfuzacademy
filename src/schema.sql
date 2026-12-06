@@ -351,3 +351,17 @@ CREATE TABLE IF NOT EXISTS attendance (
   UNIQUE (session_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS idx_attendance_user ON attendance(user_id)
+;
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS organizer_name TEXT;
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS organizer_logo_id INTEGER REFERENCES files(id) ON DELETE SET NULL;
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS total_hours NUMERIC;
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS cert_design TEXT;
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS cert_signature_id INTEGER REFERENCES files(id) ON DELETE SET NULL;
+CREATE TABLE IF NOT EXISTS course_sponsors (
+  id SERIAL PRIMARY KEY,
+  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  logo_id INTEGER REFERENCES files(id) ON DELETE SET NULL,
+  position INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_sponsors_course ON course_sponsors(course_id, position)

@@ -17,6 +17,54 @@ const res_admin = (req) => req.res.locals.admin;
 const flag = (v) => (v === 'on' || v === '1' || v === 'true' ? 1 : 0);
 const optInt = (v) => (String(v ?? '').trim() === '' ? null : Math.max(0, util.int(v, 0)));
 const optDate = (v) => (util.isDate(v) ? v : null);
+const optHours = (v) => { const n = Number(String(v ?? '').trim()); return String(v ?? '').trim() === '' || !Number.isFinite(n) || n <= 0 ? null : Math.min(10000, Math.round(n * 10) / 10); };
+
+// Organizer logo, sponsor logos and the certificate signature: small PNG/JPEG images.
+const SPONSOR_SLOTS = certs.MAX_SPONSORS;
+const brandUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: SPONSOR_SLOTS + 2, fields: 120 } })
+  .fields([{ name: 'organizer_logo', maxCount: 1 }, { name: 'signature', maxCount: 1 }, ...Array.from({ length: SPONSOR_SLOTS }, (_, i) => ({ name: `sponsor_logo_${i}`, maxCount: 1 }))]);
+const fileOf = (req, field) => (req.files && req.files[field] && req.files[field][0]) || null;
+/** Saves an uploaded logo; returns { id } / { error } / {} when nothing was uploaded. */
+async function saveBrandImage(file, label) {
+  if (!file || !file.size) return {};
+  if (!storage.isPngOrJpeg(file.buffer)) return { error: `${label}: please upload a PNG or JPG image.` };
+  return storage.saveFile(file.buffer, file.originalname, { allowed: ['image'], scope: 'brand' });
+}
+
+/** Organizer logo + sponsors from the course form (uploads are validated by badLogo first). */
+async function saveBranding(req, courseId, current = {}) {
+  const b = req.body;
+  // Replaced or removed logos are kept in storage: certificates already issued still show them.
+  // organizer logo
+  let logoId = current.organizer_logo_id || null;
+  const up = await saveBrandImage(fileOf(req, 'organizer_logo'), 'Organizer logo');
+  if (up.id || flag(b.remove_organizer_logo)) logoId = up.id || null;
+  await run('UPDATE courses SET organizer_logo_id = ? WHERE id = ?', logoId, courseId);
+  // sponsors
+  const existing = await all('SELECT * FROM course_sponsors WHERE course_id = ?', courseId);
+  const byId = new Map(existing.map((x) => [x.id, x]));
+  for (let i = 0; i < SPONSOR_SLOTS; i++) {
+    const sid = util.int(b[`sponsor_id_${i}`], 0);
+    const cur = sid ? byId.get(sid) : null;
+    const name = util.str(b[`sponsor_name_${i}`], 120);
+    const file = fileOf(req, `sponsor_logo_${i}`);
+    if (cur && (flag(b[`sponsor_remove_${i}`]) || (!name && !(file && file.size)))) {
+      await run('DELETE FROM course_sponsors WHERE id = ?', cur.id);
+      continue;
+    }
+    if (!name && !(file && file.size)) continue;
+    const img = await saveBrandImage(file, `Sponsor ${i + 1} logo`);
+    const label = name || 'Sponsor';
+    if (cur) {
+      await run('UPDATE course_sponsors SET name = ?, logo_id = ?, position = ? WHERE id = ?', label, img.id || cur.logo_id, i, cur.id);
+    } else {
+      await insert('INSERT INTO course_sponsors (course_id, name, logo_id, position) VALUES (?,?,?,?)', courseId, label, img.id || null, i);
+    }
+  }
+  return {};
+}
+const sponsorsOf = (courseId) => (courseId ? all('SELECT * FROM course_sponsors WHERE course_id = ? ORDER BY position, id', courseId) : []);
+const formView = async (c, error) => ({ c, cats: await all('SELECT * FROM categories ORDER BY position, name'), sponsors: await sponsorsOf(c.id), slots: SPONSOR_SLOTS, error });
 
 function courseFields(b) {
   return {
@@ -50,6 +98,8 @@ function courseFields(b) {
     total_classes: util.clamp(util.int(b.total_classes, 0), 0, 365),
     attendance_min_pct: util.clamp(util.int(b.attendance_min_pct, 0), 0, 100),
     reg_open: flag(b.reg_open),
+    organizer_name: util.str(b.organizer_name, 160) || null,
+    total_hours: optHours(b.total_hours),
   };
 }
 
@@ -69,15 +119,22 @@ router.get('/courses', async (req, res) => {
 });
 
 router.get('/courses/new', async (req, res) => {
-  res.render('admin/course-form', { title: 'New course', c: { status: 'draft', delivery_mode: 'online', level: 'Beginner', completion_pct: 100, cert_rule: 'completion', reg_open: 1, after_end: 'view_only', price: 0, instructor_name: 'MD Hasan Mahfuz', language: 'Bangla & English' }, cats: await all('SELECT * FROM categories ORDER BY position, name'), error: null });
+  res.render('admin/course-form', { title: 'New course', ...(await formView({ status: 'draft', delivery_mode: 'online', level: 'Beginner', completion_pct: 100, cert_rule: 'completion', reg_open: 1, after_end: 'view_only', price: 0, instructor_name: 'MD Hasan Mahfuz', language: 'Bangla & English' }, null)) });
 });
 
-router.post('/courses', async (req, res) => {
+const badLogo = (req) => {
+  for (const list of Object.values(req.files || {})) for (const f of list) if (f.size && !storage.isPngOrJpeg(f.buffer)) return `${f.fieldname === 'organizer_logo' ? 'Organizer logo' : 'Sponsor logo'}: please upload a PNG or JPG image.`;
+  return null;
+};
+
+router.post('/courses', brandUpload, async (req, res) => {
   const f = courseFields(req.body);
-  if (f.title.length < 3) return res.status(400).render('admin/course-form', { title: 'New course', c: f, cats: await all('SELECT * FROM categories ORDER BY position, name'), error: 'Title is required.' });
+  const bad = f.title.length < 3 ? 'Title is required.' : badLogo(req);
+  if (bad) return res.status(400).render('admin/course-form', { title: 'New course', ...(await formView(f, bad)) });
   const slug = await uniqueSlug('courses', f.title);
   const cols = Object.keys(f);
   const id = await insert(`INSERT INTO courses (${cols.join(', ')}, slug) VALUES (${cols.map(() => '?').join(', ')}, ?)`, ...Object.values(f), slug);
+  await saveBranding(req, id);
   await att.syncSessions(id, f.total_classes);
   await log(req, 'course_create', f.title, id);
   req.flash('success', 'Course created. Now add modules (days), materials, quizzes and assignments.');
@@ -107,16 +164,19 @@ router.get('/courses/:id', async (req, res) => {
 router.get('/courses/:id/edit', async (req, res) => {
   const c = await loadCourse(req, res);
   if (!c) return;
-  res.render('admin/course-form', { title: `Edit · ${c.title}`, c, cats: await all('SELECT * FROM categories ORDER BY position, name'), error: null });
+  res.render('admin/course-form', { title: `Edit · ${c.title}`, ...(await formView(c, null)) });
 });
 
-router.post('/courses/:id', async (req, res) => {
+router.post('/courses/:id', brandUpload, async (req, res) => {
   const c = await loadCourse(req, res);
   if (!c) return;
   const f = courseFields(req.body);
-  if (f.title.length < 3) return res.status(400).render('admin/course-form', { title: 'Edit course', c: { ...c, ...f }, cats: await all('SELECT * FROM categories'), error: 'Title is required.' });
+  const bad = f.title.length < 3 ? 'Title is required.' : badLogo(req);
+  if (bad) return res.status(400).render('admin/course-form', { title: 'Edit course', ...(await formView({ ...c, ...f }, bad)) });
   const cols = Object.keys(f);
   await run(`UPDATE courses SET ${cols.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, ...Object.values(f), c.id);
+  // Branding fields arrive with the multipart form; a plain form post (older clients, tests) leaves them as they are.
+  if (/^multipart\/form-data/i.test(req.get('content-type') || '')) await saveBranding(req, c.id, c);
   await att.syncSessions(c.id, f.total_classes);
   await log(req, 'course_update', f.title, c.id);
   req.flash('success', 'Course saved.');
@@ -538,6 +598,52 @@ router.get('/certificates/:uid.pdf', async (req, res, next) => {
   const c = await one('SELECT * FROM certificates WHERE uid = ?', String(req.params.uid));
   if (!c) return next();
   res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${c.uid}.pdf"`, 'Cache-Control': 'no-store' }).send(await certs.certificatePdf(c));
+});
+
+// ---------------------------------------------------------------- certificate design (per course)
+router.get('/courses/:id/certificate', async (req, res) => {
+  const c = await loadCourse(req, res);
+  if (!c) return;
+  res.render('admin/certificate-design', { title: `Certificate design · ${c.title}`, c, d: certs.normalizeDesign(c.cert_design), templates: certs.TEMPLATES, sponsors: await sponsorsOf(c.id), facts: certs.certFacts({ hours: c.total_hours, start: c.start_date, end: c.end_date, duration: c.duration_text }, certs.normalizeDesign(c.cert_design)), error: null });
+});
+router.post('/courses/:id/certificate', brandUpload, async (req, res) => {
+  const c = await loadCourse(req, res);
+  if (!c) return;
+  const sig = fileOf(req, 'signature');
+  if (sig && sig.size && !storage.isPngOrJpeg(sig.buffer)) {
+    req.flash('error', 'Signature: please upload a PNG or JPG image.');
+    return res.redirect(`/admin/courses/${c.id}/certificate`);
+  }
+  const d = certs.designFromForm(req.body);
+  let sigId = c.cert_signature_id || null;
+  if (sig && sig.size) sigId = (await storage.saveFile(sig.buffer, sig.originalname, { allowed: ['image'], scope: 'signature' })).id || sigId;
+  else if (flag(req.body.remove_signature)) sigId = null;
+  await run('UPDATE courses SET cert_design = ?, cert_signature_id = ? WHERE id = ?', JSON.stringify(d), sigId, c.id);
+  await log(req, 'certificate_design', c.title, c.id);
+  req.flash('success', 'Certificate design saved. Open the preview to check it.');
+  res.redirect(`/admin/courses/${c.id}/certificate`);
+});
+router.get('/courses/:id/certificate/signature', async (req, res, next) => {
+  const c = await loadCourse(req, res);
+  if (!c) return;
+  const f = c.cert_signature_id ? await storage.fileMeta(c.cert_signature_id) : null;
+  if (!f) return next();
+  await storage.streamFile(f, req, res);
+});
+router.get('/courses/:id/certificate/preview.pdf', async (req, res) => {
+  const c = await loadCourse(req, res);
+  if (!c) return;
+  res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="certificate-preview-${c.id}.pdf"`, 'Cache-Control': 'no-store' }).send(await certs.previewPdf(c));
+});
+/** Re-issues every active certificate of the course with the current course facts (hours, dates, organizer, sponsors). */
+router.post('/courses/:id/certificate/refresh', async (req, res) => {
+  const c = await loadCourse(req, res);
+  if (!c) return;
+  const list = await all("SELECT user_id FROM certificates WHERE course_id = ? AND status = 'active'", c.id);
+  for (const x of list) await certs.issueCertificate(c.id, x.user_id, { refresh: true });
+  await log(req, 'certificate_refresh', `${list.length} certificates`, c.id);
+  req.flash('success', `${list.length} certificate${list.length === 1 ? '' : 's'} updated with the current course details.`);
+  res.redirect(`/admin/courses/${c.id}/certificate`);
 });
 
 // ---------------------------------------------------------------- class attendance

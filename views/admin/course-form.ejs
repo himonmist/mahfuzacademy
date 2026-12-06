@@ -2,7 +2,7 @@
 <p class="small"><a href="<%= c.id ? '/admin/courses/' + c.id : '/admin/courses' %>">← Back</a></p>
 <h1 class="mt-0"><%= c.id ? 'Edit course' : 'New course' %></h1>
 <% if (error) { %><div class="flash error"><%= error %></div><% } %>
-<form method="post" action="/admin/courses<%= c.id ? '/' + c.id : '' %>"><%- include('partials/csrf') %>
+<form method="post" enctype="multipart/form-data" action="/admin/courses<%= c.id ? '/' + c.id : '' %>?_csrf=<%= encodeURIComponent(csrf) %>"><%- include('partials/csrf') %>
 <div class="card"><h3>Basics</h3>
   <div class="field"><label>Title</label><input name="title" value="<%= c.title || '' %>" required maxlength="160"></div>
   <div class="field"><label>Subtitle</label><input name="subtitle" value="<%= c.subtitle || '' %>" maxlength="300"></div>
@@ -38,6 +38,29 @@
     <div class="field"><label>Seats</label><input type="number" min="0" name="seats" value="<%= c.seats || '' %>" placeholder="Unlimited"></div>
   </div>
 </div>
+<div class="card mt-2"><h3>Organizer, sponsors & hours</h3>
+  <p class="small muted mt-0">Shown on the course page and printed on the certificate. Logos: PNG or JPG, up to 2 MB; a white background is made transparent on the certificate.</p>
+  <div class="grid g3">
+    <div class="field"><label>Organized by</label><input name="organizer_name" value="<%= c.organizer_name || '' %>" maxlength="160" placeholder="e.g. Bangladesh Computer Society"></div>
+    <div class="field"><label>Organizer logo</label><input type="file" name="organizer_logo" accept="image/png,image/jpeg">
+      <% if (c.organizer_logo_id) { %><span class="brand-thumb"><img src="/brand/<%= c.organizer_logo_id %>" alt="Organizer logo"></span><label class="check"><input type="checkbox" name="remove_organizer_logo"> Remove logo</label><% } %></div>
+    <div class="field"><label>Total training hours</label><input type="number" min="0" step="0.5" name="total_hours" value="<%= c.total_hours ?? '' %>" placeholder="e.g. 24"><span class="hint">Printed on the certificate with the start date, end date and total days / months.</span></div>
+  </div>
+  <h4 class="mb-0">Sponsors</h4>
+  <p class="xs muted mt-0">Up to <%= slots %> sponsors, each with a name and an optional logo. Leave a row empty to skip it.</p>
+  <div class="sponsor-rows">
+  <% for (let i = 0; i < slots; i++) { const sp = sponsors[i]; %>
+    <div class="sponsor-row">
+      <span class="sp-no"><%= i + 1 %></span>
+      <% if (sp) { %><input type="hidden" name="sponsor_id_<%= i %>" value="<%= sp.id %>"><% } %>
+      <input name="sponsor_name_<%= i %>" value="<%= sp ? sp.name : '' %>" maxlength="120" placeholder="Sponsor name" aria-label="Sponsor <%= i + 1 %> name">
+      <input type="file" name="sponsor_logo_<%= i %>" accept="image/png,image/jpeg" aria-label="Sponsor <%= i + 1 %> logo">
+      <% if (sp && sp.logo_id) { %><span class="brand-thumb"><img src="/brand/<%= sp.logo_id %>" alt="<%= sp.name %> logo"></span><% } %>
+      <% if (sp) { %><label class="check xs"><input type="checkbox" name="sponsor_remove_<%= i %>"> Remove</label><% } %>
+    </div>
+  <% } %>
+  </div>
+</div>
 <div class="card mt-2"><h3>Price, completion & certificate</h3>
   <div class="grid g3">
     <div class="field"><label>Price (৳) — 0 = free</label><input type="number" min="0" name="price" value="<%= c.price || 0 %>"></div>
@@ -53,7 +76,7 @@
     <div class="field"><label class="check"><input type="checkbox" name="reg_open" <%= c.reg_open ? 'checked' : '' %>> Registration open</label><label class="check"><input type="checkbox" name="featured" <%= c.featured ? 'checked' : '' %>> Featured on home page</label></div>
   </div>
 </div>
-<button class="btn btn-orange mt-2">Save course</button>
+<button class="btn btn-orange mt-2">Save course</button><% if (c.id) { %> <a class="btn btn-ghost mt-2" href="/admin/courses/<%= c.id %>/certificate">🎓 Certificate design</a><% } %>
 </form>
 <% if (c.id) { %><form class="danger-zone mt-3" method="post" action="/admin/courses/<%= c.id %>/delete" data-confirm="Delete this course and all its materials permanently?"><%- include('partials/csrf') %><button class="btn btn-sm btn-danger">Delete course</button> <span class="xs muted">Only possible when it has no active learners. Archive it otherwise.</span></form><% } %>
 <%- include('partials/bottom') %>

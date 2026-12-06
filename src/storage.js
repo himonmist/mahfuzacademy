@@ -169,10 +169,23 @@ async function deleteFile(id) {
   if (id) await require('./db').run('DELETE FROM files WHERE id = ?', id);
 }
 
+/** Whole stored file as a Buffer (small files only, e.g. logos), or null. */
+async function readFile(id, maxBytes = 3 * 1024 * 1024) {
+  if (!id) return null;
+  const { one, all } = require('./db');
+  const f = await one('SELECT id, size_bytes FROM files WHERE id = ?', id);
+  if (!f || Number(f.size_bytes) > maxBytes) return null;
+  const rows = await all('SELECT data FROM file_chunks WHERE file_id = ? ORDER BY seq', id);
+  return Buffer.concat(rows.map((r) => Buffer.from(r.data)));
+}
+
+/** PNG or JPEG only (what the PDF renderer can embed). */
+const isPngOrJpeg = (b) => Boolean(b && b.length > 8 && ((b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) || (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff)));
+
 /** Lesson text: sanitized HTML, or plain text with line breaks. */
 function lessonHtml(body) {
   if (!body) return '';
   return /<[a-z][\s\S]*>/i.test(body) ? sanitizeHtml(body) : require('./util').esc(body).replace(/\n/g, '<br>');
 }
 
-module.exports = { lessonHtml, CHUNK, MAX_MB, sniffKind, sanitizeHtml, embedUrl, saveFile, fileMeta, streamFile, deleteFile };
+module.exports = { readFile, isPngOrJpeg, lessonHtml, CHUNK, MAX_MB, sniffKind, sanitizeHtml, embedUrl, saveFile, fileMeta, streamFile, deleteFile };

@@ -54,6 +54,15 @@ class Client {
     if (!this.csrf) await this.get('/login');
     return this.req('POST', path, { form: { _csrf: this.csrf, ...data }, headers: { accept: 'application/json' } });
   }
+  /** multipart/form-data post: fields {name: value}, files {name: {buffer, filename, type}} */
+  async postMultipart(path, fields = {}, files = {}) {
+    if (!this.csrf) await this.get('/login');
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+    for (const [k, f] of Object.entries(files)) fd.append(k, new Blob([f.buffer], { type: f.type || 'application/octet-stream' }), f.filename || 'file');
+    const sep = path.includes('?') ? '&' : '?';
+    return this.req('POST', `${path}${sep}_csrf=${encodeURIComponent(this.csrf)}`, { body: fd });
+  }
   async follow(r) { let x = r; for (let i = 0; i < 5 && x.location; i++) x = await this.get(x.location); return x; }
 }
 
@@ -72,4 +81,12 @@ async function adminLogin(c) {
   return r;
 }
 
-module.exports = { start, stop, Client, register, adminLogin, app };
+/** A small solid-colour PNG (logo stand-in). */
+function png(w = 40, h = 20, rgbColor = [14, 124, 134]) {
+  const { PNG } = require('pngjs');
+  const img = new PNG({ width: w, height: h });
+  for (let i = 0; i < w * h; i++) img.data.set([...rgbColor, 255], i * 4);
+  return PNG.sync.write(img);
+}
+
+module.exports = { png, start, stop, Client, register, adminLogin, app };

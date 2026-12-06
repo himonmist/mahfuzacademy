@@ -31,7 +31,7 @@ router.get('/courses/:slug', async (req, res, next) => {
   const course = await catalog.courseBySlug(String(req.params.slug));
   if (!course || (course.status !== 'published' && !res.locals.admin)) return next();
   const user = res.locals.user;
-  const [cur, reviews, seats, enrollment, wished, related, books, announcements] = await Promise.all([
+  const [cur, reviews, seats, enrollment, wished, related, books, announcements, sponsors] = await Promise.all([
     access.curriculum(course.id, { preview: false }),
     all(`SELECT r.*, u.name FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.course_id = ? AND r.status = 'visible' ORDER BY r.id DESC LIMIT 20`, course.id),
     catalog.seatsLeft(course),
@@ -40,10 +40,11 @@ router.get('/courses/:slug', async (req, res, next) => {
     all(`SELECT id, title, slug, thumbnail, price, sale_price FROM courses WHERE status = 'published' AND id <> ? AND category_id IS NOT DISTINCT FROM ? ORDER BY featured DESC, id DESC LIMIT 3`, course.id, course.category_id),
     all(`SELECT id, title, slug, cover, price, sale_price, kind FROM products WHERE status = 'published' AND course_id = ?`, course.id),
     all('SELECT * FROM announcements WHERE course_id = ? ORDER BY id DESC LIMIT 3', course.id),
+    all('SELECT name, logo_id FROM course_sponsors WHERE course_id = ? ORDER BY position, id', course.id),
   ]);
   const state = access.enrollmentState(enrollment, course, util.today());
   const myReview = user ? reviews.find((r) => r.user_id === user.id) : null;
-  res.render('course', { title: `${course.title} · MahfuzAcademy`, metaDesc: course.subtitle || course.title, course, cur, reviews, seats, state, wished: Boolean(wished), related, books, announcements, myReview, embed: storage.embedUrl(course.promo_video_url) });
+  res.render('course', { title: `${course.title} · MahfuzAcademy`, metaDesc: course.subtitle || course.title, course, cur, reviews, seats, state, wished: Boolean(wished), related, books, announcements, sponsors, myReview, embed: storage.embedUrl(course.promo_video_url) });
 });
 
 /** Free preview lessons, open to everyone. */
@@ -67,6 +68,13 @@ router.get('/store/:slug', async (req, res, next) => {
 });
 
 router.get('/trainer', (req, res) => res.render('trainer', { title: 'MD Hasan Mahfuz · Lead Trainer · MahfuzAcademy' }));
+
+/** Organizer / sponsor logos — only files uploaded as course branding are served (not signatures or content). */
+router.get('/brand/:id', async (req, res, next) => {
+  const f = /^\d{1,9}$/.test(req.params.id) ? await storage.fileMeta(Number(req.params.id)) : null;
+  if (!f || f.scope !== 'brand' || f.kind !== 'image') return next();
+  await storage.streamFile(f, req, res);
+});
 
 router.get('/verify', (req, res) => {
   const id = util.str(req.query.id, 40).toUpperCase();

@@ -8,7 +8,8 @@
       <div class="card mt-3" style="border-top:6px solid var(--green)">
         <div style="font-size:2.4rem">✅</div><h2>Valid certificate</h2>
         <p><b><%= snap.name %></b> completed <b><%= snap.course %></b>.</p>
-        <p class="small muted"><%= [snap.mode, snap.dates, snap.duration].filter(Boolean).join(' · ') %></p>
+        <p class="small muted"><%= [snap.mode, snap.dates, snap.duration, snap.hours ? snap.hours + ' hours' : ''].filter(Boolean).join(' · ') %></p>
+        <% if (snap.organizer && snap.organizer.name) { %><p class="small">Organized by <b><%= snap.organizer.name %></b><% if (snap.sponsors && snap.sponsors.length) { %> · sponsored by <%= snap.sponsors.map((s) => s.name).join(', ') %><% } %></p><% } %>
         <p class="small">Certificate ID <b><%= cert.uid %></b> · issued <%= util.fmtDate(cert.issued_at) %> · trainer <%= snap.instructor %></p>
       </div>
     <% } else if (cert) { %>

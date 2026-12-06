@@ -1,0 +1,71 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
+<div class="row between">
+  <div><h1 class="mt-0">Certificate design</h1><p class="muted mt-0">This design is used for every certificate of <b><%= c.title %></b>, including ones already issued.</p></div>
+  <div class="row"><a class="btn btn-sm btn-teal" href="/admin/courses/<%= c.id %>/certificate/preview.pdf" target="_blank" rel="noopener">👁 Preview PDF ↗</a><a class="btn btn-sm btn-ghost" href="/admin/courses/<%= c.id %>/edit">Edit organizer, sponsors &amp; hours</a></div>
+</div>
+
+<div class="design-grid mt-2">
+<form class="card" method="post" enctype="multipart/form-data" action="/admin/courses/<%= c.id %>/certificate?_csrf=<%= encodeURIComponent(csrf) %>"><%- include('partials/csrf') %>
+  <h3 class="mt-0">Template</h3>
+  <div class="tpl-pick">
+    <% Object.entries(templates).forEach(([k, label]) => { %>
+      <label><input type="radio" name="template" value="<%= k %>" <%= d.template === k ? 'checked' : '' %>><span class="tpl <%= k %>" style="--acc:<%= d.accent %>"></span><b><%= { classic: 'Classic', logo_left: 'Logo left', modern: 'Colourful' }[k] %></b><br><span class="xs muted"><%= label.split(': ')[1] %></span></label>
+    <% }) %>
+  </div>
+
+  <h3>Colours</h3>
+  <div class="grid g2">
+    <div class="field"><label>Accent (border, lines)</label><div class="color-row"><input type="color" name="accent" value="<%= d.accent.toLowerCase() %>"><span class="xs muted">Default green #0D5430</span></div></div>
+    <div class="field"><label>Page background</label><div class="color-row"><input type="color" name="background" value="<%= d.background.toLowerCase() %>"><span class="xs muted">Default cream #FEFBEF</span></div></div>
+  </div>
+
+  <h3>Wording</h3>
+  <div class="grid g3">
+    <div class="field"><label>Heading</label><input name="heading" value="<%= d.heading %>" maxlength="30"></div>
+    <div class="field"><label>Joining word</label><input name="connector" value="<%= d.connector %>" maxlength="12"></div>
+    <div class="field"><label>Type</label><input name="kind" value="<%= d.kind %>" maxlength="30" list="kinds"><datalist id="kinds"><option>PARTICIPATION</option><option>COMPLETION</option><option>ACHIEVEMENT</option><option>APPRECIATION</option><option>TRAINING</option></datalist></div>
+  </div>
+  <div class="field"><label>Presented line</label><input name="presented" value="<%= d.presented %>" maxlength="80"></div>
+  <div class="field"><label>Completion sentence</label><input name="body" value="<%= d.body %>" maxlength="120"><span class="hint">Followed by the course title, "organized by …" and the venue.</span></div>
+  <div class="grid g2">
+    <div class="field"><label>Organizer label</label><input name="organizer_label" value="<%= d.organizer_label %>" maxlength="30"></div>
+    <div class="field"><label>Sponsor label</label><input name="sponsor_label" value="<%= d.sponsor_label %>" maxlength="30" list="splabels"><datalist id="splabels"><option>Sponsored by</option><option>Supported by</option><option>In partnership with</option></datalist></div>
+  </div>
+  <div class="field"><label>Footer note (optional)</label><input name="footer_note" value="<%= d.footer_note %>" maxlength="160" placeholder="e.g. Accredited by …"></div>
+
+  <h3>Signature</h3>
+  <div class="grid g2">
+    <div class="field"><label>Signer name</label><input name="signer_name" value="<%= d.signer_name %>" maxlength="80" placeholder="<%= c.instructor_name || 'MD Hasan Mahfuz' %>"></div>
+    <div class="field"><label>Signer title</label><input name="signer_title" value="<%= d.signer_title %>" maxlength="80" placeholder="Chief Trainer"></div>
+  </div>
+  <div class="field"><label>Signature image (PNG/JPG)</label><input type="file" name="signature" accept="image/png,image/jpeg">
+    <% if (c.cert_signature_id) { %><span class="brand-thumb"><img src="/admin/courses/<%= c.id %>/certificate/signature" alt="Signature"></span><label class="check"><input type="checkbox" name="remove_signature"> Remove signature</label><% } else { %><span class="hint">Without an image, the signer's name is written in script.</span><% } %></div>
+
+  <h3>Show on the certificate</h3>
+  <div class="grid g2">
+    <label class="check"><input type="checkbox" name="show_hours" <%= d.show_hours ? 'checked' : '' %>> Total hours</label>
+    <label class="check"><input type="checkbox" name="show_dates" <%= d.show_dates ? 'checked' : '' %>> Start &amp; end date</label>
+    <label class="check"><input type="checkbox" name="show_duration" <%= d.show_duration ? 'checked' : '' %>> Total days / months</label>
+    <label class="check"><input type="checkbox" name="show_organizer" <%= d.show_organizer ? 'checked' : '' %>> Organized by (name + logo)</label>
+    <label class="check"><input type="checkbox" name="show_sponsors" <%= d.show_sponsors ? 'checked' : '' %>> Sponsors (names + logos)</label>
+  </div>
+  <button class="btn btn-orange mt-2">Save design</button>
+</form>
+
+<div>
+  <div class="card">
+    <h3 class="mt-0">What the certificate will show</h3>
+    <% if (facts.length) { %><div class="fact-chips"><% facts.forEach((f) => { %><span><b><%= f.label %></b> · <%= f.value %></span><% }) %></div>
+    <% } else { %><p class="small muted">No hours or dates yet. Set the start and end date and total hours in <a href="/admin/courses/<%= c.id %>/edit">course details</a>.</p><% } %>
+    <p class="small mt-2"><b>Organized by:</b> <% if (c.organizer_name) { %><% if (c.organizer_logo_id) { %><span class="brand-thumb"><img src="/brand/<%= c.organizer_logo_id %>" alt=""></span><% } %><%= c.organizer_name %><% } else { %><span class="muted">not set (shows "Issued by MahfuzAcademy")</span><% } %></p>
+    <p class="small"><b>Sponsors:</b> <% if (sponsors.length) { sponsors.forEach((s) => { %><span class="brand-thumb"><% if (s.logo_id) { %><img src="/brand/<%= s.logo_id %>" alt=""><% } else { %><%= s.name %><% } %></span><% }) %><br><span class="xs muted"><%= sponsors.map((s) => s.name).join(', ') %></span><% } else { %><span class="muted">none</span><% } %></p>
+  </div>
+  <div class="card mt-2">
+    <h3 class="mt-0">Update issued certificates</h3>
+    <p class="small muted">The design applies straight away. Certificates keep the hours, dates, organizer and sponsors they were issued with; use this after changing those details.</p>
+    <form method="post" action="/admin/courses/<%= c.id %>/certificate/refresh" data-confirm="Update all issued certificates of this course with the current details?"><%- include('partials/csrf') %><button class="btn btn-sm btn-teal">Update issued certificates</button></form>
+  </div>
+</div>
+</div>
+<%- include('partials/bottom') %>

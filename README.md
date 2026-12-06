@@ -18,7 +18,8 @@ Online, in-person and blended training platform for Bangladesh, built for MD Has
 - Proctored quizzes per module and a final exam (see below)
 - Progress tracker with an evaluation score (completion 50%, quizzes 30%, assignments 20%) and a recommended next plan
 - After the access period ends the course becomes view-only (or locked, per course)
-- QR-verifiable PDF certificates (on completion, final quiz, or both, per course), public verify page
+- QR-verifiable PDF certificates (on completion, final quiz, both, or attendance, per course), public verify page
+- Per-course certificate design (Classic / Logo left / Colourful templates, colours, wording, signature) showing total hours, start and end date, total days or months, organizer name + logo and sponsor names + logos
 - eBook & course material store with a protected online reader, personal library, wishlist, reviews, announcements
 
 **Quiz integrity**
@@ -32,7 +33,7 @@ Online, in-person and blended training platform for Bangladesh, built for MD Has
 
 **Admin** (`/admin`)
 - Dashboard (revenue, enrollments, payments to verify, assignments to grade, flagged attempts)
-- Courses: delivery mode, venue, schedule, dates, access days, seats, price, completion threshold %, certificate rule
+- Courses: delivery mode, venue, schedule, dates, total hours, organizer + logo, up to 6 sponsors + logos, access days, seats, price, completion threshold %, certificate rule
 - Modules/days: open/close, release dates, ordering; materials (upload/link), quizzes (bulk import), assignments
 - Grading queue, learner progress per course, CSV export, manual enrollment, extend access, issue/revoke certificates
 - Orders (approve manual payments, refunds), coupons, eBooks, categories, users (block), reviews, site settings, activity log, email outbox
