@@ -121,19 +121,19 @@ const COURSES = [
   },
   {
     cat: 'Govt & Leadership', title: 'AI for Procurement Management', subtitle: 'Practical generative AI for public procurement officers — e-GP, evaluation, contract management',
-    level: 'Intermediate', mode: 'physical', price: 6000, featured: 1, thumbnail: 'ADB-Govt Officer Training-01.jpeg', duration: '3 days in-person', venue: 'NAPD, Nilkhet, Dhaka', schedule: '9:30 am – 4:30 pm', cert: 'completion', completion: 80,
+    level: 'Intermediate', mode: 'physical', price: 6000, featured: 1, thumbnail: 'ADB-Govt Officer Training-01.jpeg', duration: '3 days in-person', venue: 'NAPD, Nilkhet, Dhaka', schedule: '9:30 am – 4:30 pm', cert: 'attendance', completion: 80, classes: 3, attendMin: 100,
     outcomes: 'Draft procurement documents with AI safely\nSummarise and compare bids\nBuild checklists for evaluation committees\nUnderstand risks, bias and data security', audience: 'Government procurement officers\nProject directors and PMU staff',
     description: 'The program delivered for 30+ batches at the National Academy for Planning and Development, now open for registration. Course handouts and practice files are available online after each session.',
   },
   {
     cat: 'AI for Doctors', title: 'SmartDoc AI: Practical AI for Physicians', subtitle: 'Literature review, clinical documentation, patient education and research with AI — responsibly',
-    level: 'All levels', mode: 'hybrid', price: 5000, sale: 3500, featured: 1, thumbnail: 'DMC-001.jpeg', duration: '4 weeks · 2 in-person workshops', venue: 'Dhaka Medical College / online', schedule: 'Fridays 10 am – 1 pm', cert: 'final_quiz', completion: 90,
+    level: 'All levels', mode: 'hybrid', price: 5000, sale: 3500, featured: 1, thumbnail: 'DMC-001.jpeg', duration: '4 weeks · 2 in-person workshops', venue: 'Dhaka Medical College / online', schedule: 'Fridays 10 am – 1 pm', cert: 'final_quiz', completion: 90, classes: 4, attendMin: 75,
     outcomes: 'Use AI for faster literature reviews\nCreate patient education material in Bangla\nAccelerate research writing ethically\nKnow the limits and risks of AI in medicine', audience: 'Doctors, residents and medical students',
     description: 'Built from HaematoMind AI, OptiMind AI, EndoNext AI and SmartDoc AI workshops delivered with Bangladesh medical societies.',
   },
   {
     cat: 'Software Architecture & Agile', title: 'Software Architecture & Agile (B-TopSE)', subtitle: 'JICA-certified curriculum: architecture styles, quality attributes, Scrum in practice',
-    level: 'Advanced', mode: 'hybrid', price: 12000, featured: 0, thumbnail: 'Training Session for Software Architecture Course for Jica Project .jpg', duration: '8 weeks', venue: 'BASIS, Dhaka', schedule: 'Saturdays 3–6 pm', cert: 'both', completion: 100,
+    level: 'Advanced', mode: 'hybrid', price: 12000, featured: 0, thumbnail: 'Training Session for Software Architecture Course for Jica Project .jpg', duration: '8 weeks', venue: 'BASIS, Dhaka', schedule: 'Saturdays 3–6 pm', cert: 'both', completion: 100, classes: 8, attendMin: 75,
     outcomes: 'Design with quality attributes in mind\nDocument architecture with views and ADRs\nRun Scrum events effectively\nEvaluate architectures with ATAM', audience: 'Software engineers and tech leads',
     description: 'Based on the JICA B-TopSE program delivered with BCC and BASIS, taught by a JICA-certified trainer.',
   },
@@ -178,6 +178,10 @@ async function seed({ force = false, log = console.log } = {}) {
     c.title, slug, c.subtitle, c.description, c.outcomes || null, c.requirements || null, c.audience || null, catId[c.cat], c.level, c.mode, c.venue || null, c.schedule || null,
     start, start && c.access ? util.addDays(start, c.access) : start ? util.addDays(start, 30) : null, c.duration, c.access || null, c.price, c.sale ?? null, c.thumbnail, c.featured, c.completion, c.cert);
     courseIds[c.title] = id;
+    if (c.classes) {
+      await run('UPDATE courses SET total_classes = ?, attendance_min_pct = ? WHERE id = ?', c.classes, c.attendMin || 0, id);
+      await require('../src/attendance').syncSessions(id, c.classes);
+    }
 
     if (c.flagship) {
       const intro = await insert('INSERT INTO items (course_id, module_id, title, kind, body, duration_min, is_preview, required, position) VALUES (?,?,?,?,?,?,1,0,0)',

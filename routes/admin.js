@@ -53,6 +53,7 @@ router.get('/', async (req, res) => {
     (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE status = 'paid' AND paid_at > now() - interval '30 days') AS revenue30,
     (SELECT COUNT(*) FROM orders WHERE status = 'review') AS to_verify,
     (SELECT COUNT(*) FROM submissions WHERE status = 'submitted') AS to_grade,
+    (SELECT COUNT(*) FROM attendance WHERE status = 'pending') AS to_approve,
     (SELECT COUNT(*) FROM certificates) AS certs,
     (SELECT COUNT(*) FROM quiz_attempts WHERE violations > 0 AND started_at > now() - interval '7 days') AS flagged`);
   const [orders, activity, top] = await Promise.all([

@@ -8,6 +8,7 @@
       <div class="statbox"><b><%= t.quizAvg === null ? '—' : t.quizAvg + '%' %></b>quiz average (best)</div>
       <div class="statbox"><b><%= t.assignAvg === null ? '—' : t.assignAvg + '%' %></b>assignment average</div>
       <div class="statbox"><b><%= t.ev.emoji %> <%= t.ev.score %></b><%= t.ev.band %></div>
+      <% if (t.attendance) { %><a class="statbox" href="/learn/<%= course.id %>/attendance" style="color:inherit"><b><%= t.attendance.pct ?? 0 %>%</b>class attendance (<%= t.attendance.approved %>/<%= t.attendance.total %>)<%= t.attendanceMin ? ' · need ' + t.attendanceMin + '%' : '' %></a><% } %>
     </div>
   </div>
 </section>

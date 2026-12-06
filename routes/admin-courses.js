@@ -8,6 +8,7 @@ const access = require('../src/access');
 const certs = require('../src/certificates');
 const notify = require('../src/notify');
 const util = require('../src/util');
+const att = require('../src/attendance');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: storage.MAX_MB * 1024 * 1024, files: 1, fields: 60 } });
@@ -45,7 +46,9 @@ function courseFields(b) {
     status: ['draft', 'published', 'archived'].includes(b.status) ? b.status : 'draft',
     featured: flag(b.featured),
     completion_pct: util.clamp(util.int(b.completion_pct, 100), 1, 100),
-    cert_rule: ['none', 'completion', 'final_quiz', 'both'].includes(b.cert_rule) ? b.cert_rule : 'completion',
+    cert_rule: ['none', 'completion', 'final_quiz', 'both', 'attendance'].includes(b.cert_rule) ? b.cert_rule : 'completion',
+    total_classes: util.clamp(util.int(b.total_classes, 0), 0, 365),
+    attendance_min_pct: util.clamp(util.int(b.attendance_min_pct, 0), 0, 100),
     reg_open: flag(b.reg_open),
   };
 }
@@ -75,6 +78,7 @@ router.post('/courses', async (req, res) => {
   const slug = await uniqueSlug('courses', f.title);
   const cols = Object.keys(f);
   const id = await insert(`INSERT INTO courses (${cols.join(', ')}, slug) VALUES (${cols.map(() => '?').join(', ')}, ?)`, ...Object.values(f), slug);
+  await att.syncSessions(id, f.total_classes);
   await log(req, 'course_create', f.title, id);
   req.flash('success', 'Course created. Now add modules (days), materials, quizzes and assignments.');
   res.redirect(`/admin/courses/${id}`);
@@ -113,6 +117,7 @@ router.post('/courses/:id', async (req, res) => {
   if (f.title.length < 3) return res.status(400).render('admin/course-form', { title: 'Edit course', c: { ...c, ...f }, cats: await all('SELECT * FROM categories'), error: 'Title is required.' });
   const cols = Object.keys(f);
   await run(`UPDATE courses SET ${cols.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, ...Object.values(f), c.id);
+  await att.syncSessions(c.id, f.total_classes);
   await log(req, 'course_update', f.title, c.id);
   req.flash('success', 'Course saved.');
   res.redirect(`/admin/courses/${c.id}`);
@@ -466,7 +471,10 @@ router.get('/courses/:id/learners', async (req, res) => {
   if (!c) return;
   const rows = await all(`SELECT e.*, u.name, u.email, u.phone, ce.uid AS cert_uid, ce.status AS cert_status FROM enrollments e JOIN users u ON u.id = e.user_id
      LEFT JOIN certificates ce ON ce.course_id = e.course_id AND ce.user_id = e.user_id WHERE e.course_id = ? ORDER BY e.id DESC`, c.id);
-  for (const r of rows) r.progress = r.status === 'active' ? (await access.curriculum(c.id, { userId: r.user_id })).progress : null;
+  for (const r of rows) {
+    r.progress = r.status === 'active' ? (await access.curriculum(c.id, { userId: r.user_id })).progress : null;
+    r.attendancePct = await att.pctFor(c, r.user_id);
+  }
   res.render('admin/learners', { title: `Learners · ${c.title}`, c, rows, today: util.today() });
 });
 router.get('/courses/:id/learners.csv', async (req, res) => {
@@ -530,6 +538,93 @@ router.get('/certificates/:uid.pdf', async (req, res, next) => {
   const c = await one('SELECT * FROM certificates WHERE uid = ?', String(req.params.uid));
   if (!c) return next();
   res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${c.uid}.pdf"`, 'Cache-Control': 'no-store' }).send(await certs.certificatePdf(c));
+});
+
+// ---------------------------------------------------------------- class attendance
+async function loadSession(req) { return one('SELECT * FROM class_sessions WHERE id = ?', Number(req.params.sid)); }
+const backTo = (s) => `/admin/courses/${s.course_id}/attendance#c${s.class_no}`;
+
+router.get('/courses/:id/attendance', async (req, res) => {
+  const c = await loadCourse(req, res);
+  if (!c) return;
+  const sessions = await all('SELECT * FROM class_sessions WHERE course_id = ? ORDER BY class_no', c.id);
+  const learners = await all("SELECT u.id, u.name, u.email FROM enrollments e JOIN users u ON u.id = e.user_id WHERE e.course_id = ? AND e.status = 'active' ORDER BY u.name", c.id);
+  const records = await all('SELECT a.*, u.name, u.email FROM attendance a JOIN class_sessions s ON s.id = a.session_id JOIN users u ON u.id = a.user_id WHERE s.course_id = ? ORDER BY a.submitted_at', c.id);
+  const grid = {};
+  for (const r of records) grid[`${r.user_id}:${r.session_id}`] = r;
+  const pending = records.filter((r) => r.status === 'pending');
+  const totals = Object.fromEntries(learners.map((l) => [l.id, att.summary(c.total_classes, records.filter((r) => r.user_id === l.id && r.status === 'approved').length)]));
+  res.render('admin/attendance', { title: `Attendance · ${c.title}`, c, sessions, learners, grid, pending, totals, windowOpen: att.windowOpen, now: new Date() });
+});
+router.post('/sessions/:sid', async (req, res) => {
+  const s = await loadSession(req);
+  if (!s) return res.redirect('/admin/courses');
+  await run('UPDATE class_sessions SET title = ?, held_on = ? WHERE id = ?', util.str(req.body.title, 200) || s.title, optDate(req.body.held_on), s.id);
+  res.redirect(backTo(s));
+});
+router.post('/sessions/:sid/open', async (req, res) => {
+  const s = await loadSession(req);
+  if (!s) return res.redirect('/admin/courses');
+  const minutes = util.clamp(util.int(req.body.minutes, 15), 0, 24 * 60);
+  const code = att.genCode();
+  await run('UPDATE class_sessions SET code = ?, code_active = 1, code_expires_at = ?, held_on = COALESCE(held_on, ?) WHERE id = ?',
+    code, minutes ? new Date(Date.now() + minutes * 60000).toISOString() : null, util.today(), s.id);
+  await log(req, 'attendance_open', `Class ${s.class_no}`, s.course_id);
+  req.flash('success', `Check-in for class ${s.class_no} is open. Share the code ${code} with the participants.`);
+  res.redirect(backTo(s));
+});
+router.post('/sessions/:sid/close', async (req, res) => {
+  const s = await loadSession(req);
+  if (!s) return res.redirect('/admin/courses');
+  await run('UPDATE class_sessions SET code_active = 0 WHERE id = ?', s.id);
+  res.redirect(backTo(s));
+});
+async function decide(req, s, userId, status, source = null) {
+  const note = util.str(req.body.note, 300) || null;
+  if (source) {
+    await run(`INSERT INTO attendance (session_id, user_id, status, source, decided_at, note) VALUES (?,?,?,?, now(), ?)
+      ON CONFLICT (session_id, user_id) DO UPDATE SET status = EXCLUDED.status, decided_at = now(), note = EXCLUDED.note`, s.id, userId, status, source, note);
+  } else {
+    await run('UPDATE attendance SET status = ?, decided_at = now(), note = ? WHERE session_id = ? AND user_id = ?', status, note, s.id, userId);
+  }
+  await access.syncCompletion(userId, s.course_id);
+}
+router.post('/sessions/:sid/approve-all', async (req, res) => {
+  const s = await loadSession(req);
+  if (!s) return res.redirect('/admin/courses');
+  const list = await all("SELECT user_id FROM attendance WHERE session_id = ? AND status = 'pending'", s.id);
+  for (const r of list) await decide(req, s, r.user_id, 'approved');
+  await log(req, 'attendance_approve_all', `Class ${s.class_no}: ${list.length}`, s.course_id);
+  req.flash('success', `${list.length} check-ins approved for class ${s.class_no}.`);
+  res.redirect(backTo(s));
+});
+router.post('/sessions/:sid/mark', async (req, res) => {
+  const s = await loadSession(req);
+  if (!s) return res.redirect('/admin/courses');
+  const uid = util.int(req.body.user_id, 0);
+  const status = { approve: 'approved', reject: 'rejected', present: 'approved', absent: 'rejected' }[req.body.action];
+  const enrolled = await one('SELECT 1 AS x FROM enrollments WHERE user_id = ? AND course_id = ?', uid, s.course_id);
+  if (!status || !enrolled) return res.redirect(backTo(s));
+  const existing = await one('SELECT id FROM attendance WHERE session_id = ? AND user_id = ?', s.id, uid);
+  await decide(req, s, uid, status, existing ? null : 'trainer');
+  await log(req, 'attendance_' + status, `Class ${s.class_no}: user ${uid}`, s.course_id);
+  res.redirect(req.body.back === 'grid' ? `/admin/courses/${s.course_id}/attendance#grid` : backTo(s));
+});
+router.get('/courses/:id/attendance.csv', async (req, res) => {
+  const c = await loadCourse(req, res);
+  if (!c) return;
+  const sessions = await all('SELECT * FROM class_sessions WHERE course_id = ? ORDER BY class_no', c.id);
+  const learners = await all("SELECT u.id, u.name, u.email FROM enrollments e JOIN users u ON u.id = e.user_id WHERE e.course_id = ? AND e.status IN ('active', 'completed') ORDER BY u.name", c.id);
+  const recs = await all('SELECT a.user_id, a.session_id, a.status FROM attendance a JOIN class_sessions s ON s.id = a.session_id WHERE s.course_id = ?', c.id);
+  const m = new Map(recs.map((r) => [`${r.user_id}:${r.session_id}`, r.status]));
+  const cell = (v) => { let x = String(v ?? ''); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; };
+  const lines = [['Name', 'Email', ...sessions.map((s) => `Class ${s.class_no}`), 'Attended', 'Attendance %'].map(cell).join(',')];
+  for (const l of learners) {
+    const st = sessions.map((s) => ({ approved: 'P', pending: '?', rejected: 'A' }[m.get(`${l.id}:${s.id}`)] || ''));
+    const sum = att.summary(c.total_classes, st.filter((x) => x === 'P').length);
+    lines.push([l.name, l.email, ...st, sum.approved, sum.pct ?? ''].map(cell).join(','));
+  }
+  res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="attendance-${c.slug}.csv"` }).send('﻿' + lines.join('\r\n'));
 });
 
 module.exports = router;

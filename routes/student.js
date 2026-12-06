@@ -7,6 +7,7 @@ const evaluation = require('../src/evaluation');
 const storage = require('../src/storage');
 const certs = require('../src/certificates');
 const util = require('../src/util');
+const att = require('../src/attendance');
 
 const router = express.Router();
 
@@ -17,7 +18,9 @@ async function tracker(userId, course) {
   const graded = cur.flat.filter((e) => e.type === 'assignment' && e.submission && e.submission.status === 'graded');
   const quizAvg = quizzes.length ? Math.round(quizzes.reduce((a, q) => a + q.best, 0) / quizzes.length) : null;
   const assignAvg = graded.length ? Math.round(graded.reduce((a, x) => a + (x.submission.marks / Math.max(1, x.maxMarks)) * 100, 0) / graded.length) : null;
-  const ev = evaluation.evaluate({ pct: cur.progress.pct, quizAvg, assignAvg });
+  const full = course.total_classes === undefined ? await one('SELECT id, total_classes, attendance_min_pct FROM courses WHERE id = ?', course.id) : course;
+  const attendance = Number(full.total_classes) ? await att.forUser(course.id, userId, full.total_classes) : null;
+  const ev = evaluation.evaluate({ pct: cur.progress.pct, quizAvg, assignAvg, attendancePct: attendance ? attendance.pct : null });
   const href = (e) => `/learn/${course.id}?item=${e.key}`;
   const nextItem = cur.flat.find((e) => !e.locked && !e.done && e.type === 'item');
   const next = await all(`SELECT title, slug FROM courses WHERE status = 'published' AND id <> ? AND category_id IS NOT DISTINCT FROM ?
@@ -33,7 +36,7 @@ async function tracker(userId, course) {
     const req = s.entries.filter((e) => e.required);
     return { title: s.title, day: s.day_no, open: s.open, total: req.length, done: req.filter((e) => e.done).length };
   });
-  return { cur, quizAvg, assignAvg, ev, recs, modules };
+  return { cur, quizAvg, assignAvg, ev, recs, modules, attendance, attendanceMin: Number(full.attendance_min_pct) || 0 };
 }
 
 router.get('/me', requireUser, async (req, res) => {

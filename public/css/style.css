@@ -162,7 +162,7 @@ em.lime{font-style:italic;color:var(--lime)}
 .field{display:grid;gap:.35rem;margin-bottom:1rem}
 .field label{font-weight:700;font-size:.9rem}
 .field .hint{font-size:.8rem;color:var(--muted)}
-input[type=text],input[type=email],input[type=password],input[type=tel],input[type=number],input[type=date],input[type=search],input[type=url],select,textarea{width:100%;padding:.75em 1em;border:1.5px solid #e2d8cc;border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
+input:not([type]),input[type=text],input[type=email],input[type=password],input[type=tel],input[type=number],input[type=date],input[type=search],input[type=url],select,textarea{width:100%;padding:.75em 1em;border:1.5px solid #e2d8cc;border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
 textarea{min-height:120px;resize:vertical}
 input:focus,select:focus,textarea:focus{border-color:var(--teal)}
 .check{display:flex;gap:.6rem;align-items:flex-start;font-size:.92rem}
@@ -324,3 +324,10 @@ details.inline-form summary{cursor:pointer;color:var(--teal);font-weight:700}
 .admin-main .card h3{margin-top:0}
 .admin-main details>summary{cursor:pointer}
 a.kpi{color:inherit;display:block}
+
+.code-big{font:500 clamp(1.6rem,2.6vw,2.4rem)/1 var(--mono);letter-spacing:.12em;max-width:100%;color:var(--ink);background:var(--lime);border-radius:16px;padding:.4em .6em;display:inline-block}
+.att-grid td,.att-grid th{text-align:center;white-space:nowrap}
+.att-grid td:first-child,.att-grid th:first-child{text-align:left}
+.att-dot{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;border:0;font-weight:800;cursor:pointer;background:#f1ece4;color:#8a7f72}
+.att-dot.approved{background:#dcfce7;color:#166534}.att-dot.pending{background:#fff1e6;color:#9a4a12}.att-dot.rejected{background:#ffe4e6;color:#9f1239}
+.code-input{font:500 1.8rem var(--mono)!important;letter-spacing:.3em;text-transform:uppercase;text-align:center;max-width:280px}

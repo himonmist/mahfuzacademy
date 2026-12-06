@@ -1,0 +1,49 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
+<div class="row between"><h1 class="mt-0">🙋 Class attendance</h1><a class="btn btn-sm btn-ghost" href="/admin/courses/<%= c.id %>/attendance.csv">⬇ Export CSV</a></div>
+<p class="muted">At each class, open check-in and share the code (say it aloud, write it on the board or post it in the class group). Participants enter it under <b>Attendance</b> in their course. Approve check-ins below. You can also mark someone present directly.
+<% if (c.attendance_min_pct) { %> Certificate needs at least <b><%= c.attendance_min_pct %>%</b> attendance.<% } %></p>
+<% if (!sessions.length) { %><div class="card">Set <b>Total no. of classes</b> in <a href="/admin/courses/<%= c.id %>/edit">course details</a> to start taking attendance.</div><% } %>
+
+<% if (pending.length) { %><div class="banner prev">⏳ <%= pending.length %> check-in<%= pending.length === 1 ? '' : 's' %> waiting for approval.</div><% } %>
+
+<div class="grid g3">
+<% sessions.forEach((s) => { const isOpen = windowOpen(s, now); const recs = Object.values(grid).filter((r) => r.session_id === s.id); const pend = recs.filter((r) => r.status === 'pending'); const ok = recs.filter((r) => r.status === 'approved').length; %>
+  <div class="card" id="c<%= s.class_no %>" style="border-top:6px solid <%= isOpen ? 'var(--lime)' : 'var(--line)' %>">
+    <div class="row between"><span class="daytag">CLASS <%= s.class_no %></span><span class="pill <%= ok ? 'green' : '' %>"><%= ok %>/<%= learners.length %> present</span></div>
+    <form method="post" action="/admin/sessions/<%= s.id %>" class="mt-1"><%- include('partials/csrf') %>
+      <div class="field"><input name="title" value="<%= s.title %>" aria-label="Class title"></div>
+      <div class="row" style="gap:.4rem"><input type="date" name="held_on" value="<%= s.held_on || '' %>" style="max-width:170px" aria-label="Class date"><button class="btn btn-sm btn-ghost">Save</button></div>
+    </form>
+    <% if (isOpen) { %>
+      <div class="center mt-2"><div class="code-big"><%= s.code %></div>
+      <p class="xs muted mt-1"><%= s.code_expires_at ? 'Closes at ' + util.fmtDateTime(s.code_expires_at) : 'Open until you close it' %></p>
+      <form method="post" action="/admin/sessions/<%= s.id %>/close"><%- include('partials/csrf') %><button class="btn btn-sm btn-danger">Close check-in</button></form></div>
+    <% } else { %>
+      <form method="post" action="/admin/sessions/<%= s.id %>/open" class="row mt-2" style="gap:.4rem"><%- include('partials/csrf') %>
+        <select name="minutes" style="max-width:150px" aria-label="Check-in window"><option value="10">10 minutes</option><option value="15" selected>15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option><option value="0">Until closed</option></select>
+        <button class="btn btn-sm btn-orange"><%= s.code ? 'New code & open' : 'Open check-in' %></button></form>
+    <% } %>
+    <% if (pend.length) { %>
+      <div class="mt-2"><b class="small">Waiting for approval</b>
+      <% pend.forEach((r) => { %><div class="row between" style="padding:.35rem 0;border-bottom:1px dashed var(--line)"><span class="small"><%= r.name %><br><span class="xs muted"><%= util.fmtDateTime(r.submitted_at) %></span></span>
+        <span class="row" style="gap:.3rem"><form method="post" action="/admin/sessions/<%= s.id %>/mark"><%- include('partials/csrf') %><input type="hidden" name="user_id" value="<%= r.user_id %>"><button class="btn btn-sm btn-ok" name="action" value="approve">✓</button><button class="btn btn-sm btn-ghost" name="action" value="reject" aria-label="Reject">✕</button></form></span></div><% }) %>
+      <form method="post" action="/admin/sessions/<%= s.id %>/approve-all" class="mt-1"><%- include('partials/csrf') %><button class="btn btn-sm btn-ok">Approve all <%= pend.length %></button></form></div>
+    <% } %>
+  </div>
+<% }) %>
+</div>
+
+<% if (sessions.length) { %>
+<h2 class="mt-4" id="grid">Attendance register</h2>
+<p class="small muted">Click a cell to mark present (✓) or absent (✕). ⏳ = waiting for approval.</p>
+<div class="card table-scroll"><table class="t att-grid"><tr><th>Participant</th><% sessions.forEach((s) => { %><th title="<%= s.title %>"><%= s.class_no %></th><% }) %><th>Attendance</th></tr>
+<% learners.forEach((l) => { const t = totals[l.id]; %><tr><td><b><%= l.name %></b><br><span class="xs muted"><%= l.email %></span></td>
+  <% sessions.forEach((s) => { const r = grid[l.id + ':' + s.id]; const st = r ? r.status : ''; %><td>
+    <form method="post" action="/admin/sessions/<%= s.id %>/mark"><%- include('partials/csrf') %><input type="hidden" name="user_id" value="<%= l.id %>"><input type="hidden" name="back" value="grid">
+      <button class="att-dot <%= st %>" name="action" value="<%= st === 'approved' ? 'absent' : 'present' %>" title="<%= st === 'approved' ? 'Present — click to mark absent' : st === 'pending' ? 'Waiting — click to approve' : st === 'rejected' ? 'Absent — click to mark present' : 'Not marked — click to mark present' %>"><%= { approved: '✓', pending: '⏳', rejected: '✕' }[st] || '·' %></button></form></td><% }) %>
+  <td><b class="<%= c.attendance_min_pct && (t.pct ?? 0) < c.attendance_min_pct ? '' : '' %>" style="color:<%= c.attendance_min_pct && (t.pct ?? 0) < c.attendance_min_pct ? 'var(--red)' : 'var(--green)' %>"><%= t.pct ?? 0 %>%</b> <span class="xs muted"><%= t.approved %>/<%= t.total %></span></td></tr><% }) %>
+<% if (!learners.length) { %><tr><td colspan="<%= sessions.length + 2 %>" class="muted">No active participants yet.</td></tr><% } %>
+</table></div>
+<% } %>
+<%- include('partials/bottom') %>

@@ -8,11 +8,12 @@ const BANDS = [
   { min: 0, name: 'Needs attention', emoji: '⚠️', color: '#e11d48' },
 ];
 
-/** Weighted score: completion 50%, quizzes 30%, assignments 20% (missing parts are left out and weights renormalised). */
-function evaluate({ pct, quizAvg = null, assignAvg = null }) {
+/** Weighted score: completion 50%, quizzes 30%, assignments 20%, attendance 20% (missing parts are left out and weights renormalised). */
+function evaluate({ pct, quizAvg = null, assignAvg = null, attendancePct = null }) {
   const parts = [[Number(pct) || 0, 0.5]];
   if (quizAvg !== null && quizAvg !== undefined) parts.push([Number(quizAvg), 0.3]);
   if (assignAvg !== null && assignAvg !== undefined) parts.push([Number(assignAvg), 0.2]);
+  if (attendancePct !== null && attendancePct !== undefined) parts.push([Number(attendancePct), 0.2]);
   const w = parts.reduce((a, [, x]) => a + x, 0);
   const score = Math.round(parts.reduce((a, [v, x]) => a + v * x, 0) / w);
   const band = BANDS.find((b) => score >= b.min);

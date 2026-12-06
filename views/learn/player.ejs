@@ -3,7 +3,7 @@
 <input type="hidden" id="csrf" value="<%= csrf %>">
 <div class="player">
   <div class="main">
-    <div class="row between small"><a href="<%= preview ? '/admin/courses/' + course.id : '/me' %>">← <%= preview ? 'Back to admin' : 'My learning' %></a><% if (!preview) { %><a href="/me/progress/<%= course.id %>">📊 Progress <b id="pct-text"><%= cur.progress.pct %>%</b></a><% } %></div>
+    <div class="row between small"><a href="<%= preview ? '/admin/courses/' + course.id : '/me' %>">← <%= preview ? 'Back to admin' : 'My learning' %></a><% if (!preview) { %><span class="row" style="gap:1rem"><% if (course.total_classes) { %><a href="/learn/<%= course.id %>/attendance">🙋 Attendance</a><% } %><a href="/me/progress/<%= course.id %>">📊 Progress <b id="pct-text"><%= cur.progress.pct %>%</b></a></span><% } %></div>
     <h2 class="mt-1" style="font-size:1.9rem"><%= course.title %></h2>
     <% if (preview) { %><div class="banner prev">👁️ Admin preview: you see every module, including closed ones. Nothing is saved.</div><% } %>
     <% if (state === 'view_only') { %><div class="banner view">🔒 Your access period has ended<%= enrollment && enrollment.expires_at ? ' (' + util.fmtDate(enrollment.expires_at) + ')' : '' %>. The course is in <b>view-only mode</b>: you can review materials, but quizzes and assignments are closed.</div><% } %>

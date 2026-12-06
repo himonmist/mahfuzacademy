@@ -40,8 +40,12 @@ function computeProgress({ items, quizzes, assignments, doneItems, passedQuizzes
   return { total, completed, pct: total ? Math.floor((completed / total) * 100) : 0 };
 }
 
-function certEligible(course, { pct, finalPassed }) {
+function certEligible(course, { pct, finalPassed, attendancePct = null }) {
   const done = pct >= Math.max(1, Number(course.completion_pct) || 100);
+  const hasClasses = Number(course.total_classes) > 0;
+  const minAtt = Number(course.attendance_min_pct) || 0;
+  if (course.cert_rule === 'attendance') return hasClasses && (attendancePct ?? 0) >= Math.max(1, minAtt || 100);
+  if (hasClasses && minAtt > 0 && (attendancePct ?? 0) < minAtt) return false;
   switch (course.cert_rule) {
     case 'completion': return done;
     case 'final_quiz': return Boolean(finalPassed);
@@ -134,10 +138,11 @@ async function syncCompletion(userId, courseId) {
   const complete = c.progress.total > 0 && c.progress.pct >= (Number(course.completion_pct) || 100);
   if (complete && !e.completed_at) await run('UPDATE enrollments SET completed_at = now() WHERE id = ?', e.id);
   let cert = null;
-  if (certEligible(course, { pct: c.progress.pct, finalPassed: c.finalPassed })) {
+  const attendancePct = await require('./attendance').pctFor(course, userId);
+  if (certEligible(course, { pct: c.progress.pct, finalPassed: c.finalPassed, attendancePct })) {
     cert = await require('./certificates').issueCertificate(courseId, userId);
   }
-  return { progress: c.progress, complete, finalPassed: c.finalPassed, cert };
+  return { progress: c.progress, complete, finalPassed: c.finalPassed, attendancePct, cert };
 }
 
 module.exports = { moduleOpen, enrollmentState, expiryFor, computeProgress, certEligible, passedSubmission, enrollmentFor, courseAccess, curriculum, syncCompletion };

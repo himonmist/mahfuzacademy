@@ -7,6 +7,7 @@ const { rateLimit } = require('../src/auth');
 const access = require('../src/access');
 const storage = require('../src/storage');
 const util = require('../src/util');
+const att = require('../src/attendance');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: Math.min(storage.MAX_MB, 20) * 1024 * 1024, files: 1, fields: 20 } });
@@ -143,6 +144,40 @@ router.get('/learn/submission/:id/file', async (req, res) => {
   const f = await storage.fileMeta(s.file_id);
   if (!f) return res.status(404).end();
   await storage.streamFile(f, req, res, { download: f.kind === 'docx' });
+});
+
+// ---- class attendance: check in with the code the trainer shares, then the trainer approves ------------
+router.get('/learn/:cid/attendance', async (req, res) => {
+  const v = await access.courseAccess(res.locals, Number(req.params.cid));
+  if (!canView(v) || v.preview) return deny(req, res, v.preview ? { error: 'Open attendance from Admin → Course → Attendance.' } : v);
+  if (!Number(v.course.total_classes)) { req.flash('info', 'This course does not track class attendance.'); return res.redirect(`/learn/${v.course.id}`); }
+  const a = await att.forUser(v.course.id, res.locals.user.id, v.course.total_classes);
+  res.render('learn/attendance', { title: `Attendance · ${v.course.title}`, course: v.course, a, state: v.state });
+});
+router.post('/learn/:cid/attendance', rateLimit({ max: 20 }), async (req, res) => {
+  const v = await access.courseAccess(res.locals, Number(req.params.cid));
+  if (!res.locals.user || !v.course) return res.redirect('/login');
+  const back = `/learn/${v.course.id}/attendance`;
+  if (v.state !== 'active') { req.flash('error', v.state === 'view_only' ? 'This course is in view-only mode.' : 'Enroll in this course first.'); return res.redirect(v.state === 'view_only' ? back : `/courses/${v.course.slug}`); }
+  const uid = res.locals.user.id;
+  const fails = (await one("SELECT COUNT(*) AS n FROM activities WHERE actor_type = 'user' AND actor_id = ? AND action = 'attendance_bad_code' AND created_at > now() - interval '15 minutes'", uid)).n;
+  if (fails >= 8) { req.flash('error', 'Too many wrong codes. Please wait 15 minutes, or ask your trainer to mark you present.'); return res.redirect(back); }
+  const code = att.normCode(req.body.code).slice(0, 20);
+  const open = await all('SELECT * FROM class_sessions WHERE course_id = ? AND code_active = 1 AND code IS NOT NULL', v.course.id);
+  const s = open.find((x) => att.windowOpen(x) && att.codeMatches(x.code, code));
+  if (!s) {
+    await logActivity({ actorType: 'user', actorId: uid, actorLabel: res.locals.user.email, action: 'attendance_bad_code', detail: code ? 'wrong or expired code' : 'empty', courseId: v.course.id, ip: req.ip });
+    req.flash('error', 'That code is not valid or check-in has closed. Check the code with your trainer.');
+    return res.redirect(back);
+  }
+  const ex = await one('SELECT * FROM attendance WHERE session_id = ? AND user_id = ?', s.id, uid);
+  if (ex && ex.status === 'approved') { req.flash('success', `You are already marked present for class ${s.class_no}.`); return res.redirect(back); }
+  if (ex && ex.status === 'pending') { req.flash('info', `Your check-in for class ${s.class_no} is waiting for the trainer's approval.`); return res.redirect(back); }
+  await run(`INSERT INTO attendance (session_id, user_id, status, source, ip) VALUES (?,?, 'pending', 'code', ?)
+    ON CONFLICT (session_id, user_id) DO UPDATE SET status = 'pending', submitted_at = now(), decided_at = NULL, note = NULL, ip = EXCLUDED.ip`, s.id, uid, req.ip);
+  await logActivity({ actorType: 'user', actorId: uid, actorLabel: res.locals.user.email, action: 'attendance_checkin', detail: `Class ${s.class_no}`, courseId: v.course.id, ip: req.ip });
+  req.flash('success', `Checked in for class ${s.class_no}: ${s.title}. Your trainer will approve it.`);
+  res.redirect(back);
 });
 
 module.exports = router;

@@ -33,6 +33,8 @@
     <div class="field"><label>Duration label</label><input name="duration_text" value="<%= c.duration_text || '' %>" placeholder="2 months · 16 classes"></div>
     <div class="field"><label>Access days per learner</label><input type="number" min="0" name="access_days" value="<%= c.access_days || '' %>" placeholder="e.g. 60"><span class="hint">Counted from enrollment. Empty = until the end date (or no limit).</span></div>
     <div class="field"><label>After access ends</label><select name="after_end"><option value="view_only" <%= c.after_end !== 'locked' ? 'selected' : '' %>>View-only (read, no quizzes/assignments)</option><option value="locked" <%= c.after_end === 'locked' ? 'selected' : '' %>>Locked</option></select></div>
+    <div class="field"><label>Total no. of classes</label><input type="number" min="0" max="365" name="total_classes" value="<%= c.total_classes || 0 %>"><span class="hint">Live / in-person classes with digital attendance. 0 = no attendance.</span></div>
+    <div class="field"><label>Minimum attendance for certificate (%)</label><input type="number" min="0" max="100" name="attendance_min_pct" value="<%= c.attendance_min_pct || 0 %>"><span class="hint">0 = attendance does not affect the certificate.</span></div>
     <div class="field"><label>Seats</label><input type="number" min="0" name="seats" value="<%= c.seats || '' %>" placeholder="Unlimited"></div>
   </div>
 </div>
@@ -45,7 +47,8 @@
       <option value="none" <%= c.cert_rule === 'none' ? 'selected' : '' %>>No certificate</option>
       <option value="completion" <%= c.cert_rule === 'completion' ? 'selected' : '' %>>On completion</option>
       <option value="final_quiz" <%= c.cert_rule === 'final_quiz' ? 'selected' : '' %>>On passing the final quiz</option>
-      <option value="both" <%= c.cert_rule === 'both' ? 'selected' : '' %>>Completion AND final quiz</option></select></div>
+      <option value="both" <%= c.cert_rule === 'both' ? 'selected' : '' %>>Completion AND final quiz</option>
+      <option value="attendance" <%= c.cert_rule === 'attendance' ? 'selected' : '' %>>Attendance only (in-person classes)</option></select></div>
     <div class="field"><label>Status</label><select name="status"><% ['draft', 'published', 'archived'].forEach((s) => { %><option <%= c.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select></div>
     <div class="field"><label class="check"><input type="checkbox" name="reg_open" <%= c.reg_open ? 'checked' : '' %>> Registration open</label><label class="check"><input type="checkbox" name="featured" <%= c.featured ? 'checked' : '' %>> Featured on home page</label></div>
   </div>

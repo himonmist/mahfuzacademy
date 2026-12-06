@@ -37,6 +37,7 @@
           <% if (course.start_date) { %><li>📅 <span><%= util.fmtRange(course.start_date, course.end_date) %></span></li><% } %>
           <% if (course.schedule_text) { %><li>🕘 <span><%= course.schedule_text %></span></li><% } %>
           <% if (course.venue && course.delivery_mode !== 'online') { %><li>📍 <span><%= course.venue %></span></li><% } %>
+          <% if (course.total_classes) { %><li>🙋 <span><%= course.total_classes %> classes · digital attendance<%= course.attendance_min_pct ? ' (' + course.attendance_min_pct + '% needed for certificate)' : '' %></span></li><% } %>
           <% if (course.duration_text) { %><li>⏱ <span><%= course.duration_text %></span></li><% } %>
           <li>📚 <span><%= cur.sections.length %> modules · <%= cur.flat.filter(e => e.type === 'item').length %> lessons · <%= cur.flat.filter(e => e.type === 'quiz').length %> quizzes · <%= cur.flat.filter(e => e.type === 'assignment').length %> assignments</span></li>
           <li>🔐 <span>View-only, watermarked materials</span></li>

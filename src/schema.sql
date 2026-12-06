@@ -324,3 +324,30 @@ CREATE INDEX IF NOT EXISTS idx_assign_course ON assignments(course_id);
 CREATE INDEX IF NOT EXISTS idx_enroll_course ON enrollments(course_id);
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_activities_action ON activities(action, created_at);
+;
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS total_classes INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS attendance_min_pct INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS class_sessions (
+  id SERIAL PRIMARY KEY,
+  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  class_no INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  held_on TEXT,
+  code TEXT,
+  code_active INTEGER NOT NULL DEFAULT 0,
+  code_expires_at TIMESTAMPTZ,
+  UNIQUE (course_id, class_no)
+);
+CREATE TABLE IF NOT EXISTS attendance (
+  id SERIAL PRIMARY KEY,
+  session_id INTEGER NOT NULL REFERENCES class_sessions(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending',
+  source TEXT NOT NULL DEFAULT 'code',
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_at TIMESTAMPTZ,
+  note TEXT,
+  ip TEXT,
+  UNIQUE (session_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_attendance_user ON attendance(user_id)
