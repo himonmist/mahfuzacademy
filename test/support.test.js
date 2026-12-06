@@ -118,3 +118,14 @@ test('chatbot answers common questions from live data and hands over what it can
   const no = await new Client().req('POST', '/chat/ask', { json: { q: 'hi' }, headers: { accept: 'application/json' } });
   assert.equal(no.status, 403, 'chat endpoint needs the CSRF token');
 });
+
+test('admin can send a test email from Settings', async () => {
+  const admin = new Client();
+  await adminLogin(admin);
+  const page = await admin.get('/admin/settings');
+  assert.match(page.text, /Send test email/);
+  const r = await admin.post('/admin/settings/test-email');
+  assert.equal(r.status, 302);
+  assert.match((await admin.get('/admin/settings')).text, /SMTP is not configured/);
+  assert.ok(await db.one("SELECT id FROM emails WHERE subject = 'MahfuzAcademy test email'"));
+});
