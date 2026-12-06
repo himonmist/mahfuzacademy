@@ -14,7 +14,7 @@
     <% } else if (entry.type === 'item') { %>
       <h1 style="font-size:1.6rem;font-family:var(--sans);font-weight:800" class="mt-2"><%= icon(entry) %> <%= item.title %></h1>
       <% if (item.description) { %><p class="muted"><%= item.description %></p><% } %>
-      <div class="stage protect" id="stage" data-wm="<%= watermark %>">
+      <div class="stage protect" id="stage" data-wm="<%= watermark %>" data-item="<%= item.id %>">
         <% if (item.kind === 'video' && file) { %>
           <video id="player" src="/learn/media/<%= item.id %>" controls controlsList="nodownload noremoteplayback noplaybackrate" disablePictureInPicture disableRemotePlayback playsinline preload="metadata" data-mid="<%= item.id %>"></video>
           <div class="wm-float"><%= watermark %></div>

@@ -106,7 +106,7 @@ router.get('/quiz/attempt/:token', async (req, res) => {
   // Only the question text and options in this attempt's order: no ids of correct answers, no explanations.
   const questions = layout.map((slot) => { const q = byId.get(slot.q); const opts = JSON.parse(q.options); return { id: q.id, text: q.question, options: slot.o.map((i) => opts[i]) }; });
   res.set('Cache-Control', 'no-store');
-  res.render('learn/quiz-attempt', { title: `${quiz.title} · Exam`, quiz, course, a, questions, answers: JSON.parse(a.answers || '{}'), remainingMs: Math.max(0, new Date(a.deadline_at).getTime() - Date.now()), watermark: `${res.locals.user.name} · ${res.locals.user.email}` });
+  res.render('learn/quiz-attempt', { title: `${quiz.title} · Exam`, quiz, course, a, questions, answers: JSON.parse(a.answers || '{}'), remainingMs: Math.max(0, new Date(a.deadline_at).getTime() - Date.now()), watermark: util.watermark(res.locals.user) });
 });
 
 router.post('/quiz/attempt/:token/answer', async (req, res) => {

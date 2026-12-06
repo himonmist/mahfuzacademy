@@ -60,11 +60,21 @@ router.get('/learn/:cid', async (req, res) => {
     title: `${entry ? entry.title + ' · ' : ''}${course.title}`,
     course, cur, entry, idx, prev: flat[idx - 1] || null, next: flat[idx + 1] || null, ...data,
     preview: Boolean(v.preview), state: v.state, enrollment: v.enrollment || null,
-    watermark: `${who.name} · ${who.email}`,
+    watermark: util.watermark(who),
   });
 });
 
 /** Streams a material file to the player only (no public URL, no download). */
+/** A learner tried to capture view-only material (Print Screen key, 3-finger screenshot gesture). Logged for the admin. */
+router.post('/learn/capture-event', rateLimit({ max: 30 }), async (req, res) => {
+  const u = res.locals.user;
+  if (!u) return res.status(204).end();
+  const kind = ['printscreen', 'three_finger', 'devtools'].includes(req.body.kind) ? req.body.kind : 'other';
+  const item = await one('SELECT id, title, course_id FROM items WHERE id = ?', util.int(req.body.item_id, 0));
+  await logActivity({ actorType: 'user', actorId: u.id, actorLabel: u.email, action: 'material_capture_attempt', detail: `${kind}${item ? `: ${item.title}` : ''}`, courseId: item ? item.course_id : null, ip: req.ip });
+  res.status(204).end();
+});
+
 router.get('/learn/media/:id', async (req, res) => {
   if (req.get('sec-fetch-dest') === 'document' || req.get('sec-fetch-site') === 'cross-site') {
     return res.status(403).type('text').send('This material can only be viewed inside the MahfuzAcademy course player.');

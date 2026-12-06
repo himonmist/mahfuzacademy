@@ -129,7 +129,7 @@ router.get('/read/:pid', async (req, res, next) => {
   const file = p.file_id ? await storage.fileMeta(p.file_id) : null;
   if (res.locals.user) await logActivity({ actorType: 'user', actorId: res.locals.user.id, actorLabel: res.locals.user.email, action: 'ebook_open', detail: p.title, ip: req.ip });
   const who = res.locals.user || res.locals.admin;
-  res.render('reader', { title: `${p.title} · Reader`, p, file, watermark: `${who.name} · ${who.email}` });
+  res.render('reader', { title: `${p.title} · Reader`, p, file, watermark: util.watermark(who) });
 });
 
 router.get('/read/media/:pid', async (req, res) => {

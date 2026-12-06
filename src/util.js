@@ -101,4 +101,10 @@ function shuffle(arr, rnd = Math.random) {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-module.exports = { TZ, today, addDays, fmtDate, fmtDateTime, fmtRange, money, slugify, randomToken, isEmail, isDate, normPhone, passwordVersion, safeRedirect, baseUrl, int, clamp, str, lines, img, shuffle, esc };
+/** Watermark text on view-only material: who is looking (name, email, phone). */
+function watermark(who) {
+  if (!who) return '';
+  return [who.name, who.email, who.phone].filter(Boolean).join(' · ');
+}
+
+module.exports = { watermark, TZ, today, addDays, fmtDate, fmtDateTime, fmtRange, money, slugify, randomToken, isEmail, isDate, normPhone, passwordVersion, safeRedirect, baseUrl, int, clamp, str, lines, img, shuffle, esc };

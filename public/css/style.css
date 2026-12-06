@@ -363,3 +363,13 @@ a.kpi{color:inherit;display:block}
 }
 .pdf-viewer:fullscreen{height:100vh;height:100dvh;border-radius:0}
 .pdf-viewer:fullscreen .pdf-pages{padding:.4rem}
+
+/* screenshot deterrents on view-only material */
+.protect,.stage,.doc-view,.pdf-pages{-webkit-user-select:none;user-select:none}
+.pdf-viewer{position:relative}
+.pdf-viewer .wm-float{color:rgba(16,32,31,.32);text-shadow:0 0 2px rgba(255,255,255,.7);font-size:.75rem}
+body.shielded .stage>*:not(.shield-msg),body.shielded .pdf-pages{filter:blur(28px) grayscale(1);transition:none}
+.shield-msg{display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;flex-direction:column;gap:.5rem;padding:2rem;text-align:center;background:rgba(16,32,31,.92);color:#fff;cursor:pointer}
+.shield-msg span{max-width:28rem;color:#cfe3dc;font-size:.95rem}
+.pdf-viewer>.shield-msg{position:absolute}
+body.shielded .shield-msg{display:flex}

@@ -539,3 +539,27 @@ test('learner dashboard pages render', async () => {
   assert.equal(r.status, 302);
   assert.ok((await new Client().get(`/courses/${FLAG.slug}`)).text.includes('Very practical!'));
 });
+
+test('view-only material: watermark carries name, email and phone; capture attempts are logged for the admin', async () => {
+  const db = require('../src/db');
+  const c = new Client();
+  const email = `wm-${Date.now()}@test.local`;
+  await register(c, { name: 'Watermark Person', email, phone: '01711000000' });
+  const u = await db.one('SELECT id, phone FROM users WHERE email = ?', email);
+  const course = await db.one("SELECT id FROM courses WHERE slug = 'ai-driven-freelancing-bootcamp'");
+  await db.run("INSERT INTO enrollments (user_id, course_id, status, source) VALUES (?,?,'active','admin')", u.id, course.id);
+  const item = await db.one("SELECT i.id FROM items i JOIN modules m ON m.id = i.module_id WHERE i.course_id = ? AND i.kind = 'pdf' AND m.release_at <= ? ORDER BY m.position LIMIT 1", course.id, require('../src/util').today());
+  const page = await c.get(`/learn/${course.id}?item=i${item.id}`);
+  assert.equal(page.status, 200);
+  assert.ok(page.text.includes(`data-wm="Watermark Person · ${email}${u.phone ? ' · ' + u.phone : ''}"`), 'watermark names the viewer');
+  assert.ok(page.text.includes(`data-item="${item.id}"`));
+  let r = await c.post('/learn/capture-event', { kind: 'three_finger', item_id: String(item.id) });
+  assert.equal(r.status, 204);
+  const a = await db.one("SELECT * FROM activities WHERE action = 'material_capture_attempt' AND actor_id = ? ORDER BY id DESC LIMIT 1", u.id);
+  assert.ok(a);
+  assert.match(a.detail, /^three_finger: /);
+  assert.equal(a.course_id, course.id);
+  // anonymous calls are ignored, unknown kinds are normalised
+  r = await new Client().post('/learn/capture-event', { kind: 'x' });
+  assert.equal(r.status, 204);
+});
