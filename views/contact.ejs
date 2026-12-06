@@ -1,0 +1,43 @@
+<%- include('partials/head') %>
+<% const waText = 'Hi MahfuzAcademy, I would like to know about your courses.'; const wa = util.waLink(site.whatsapp_number || site.contact_phone, waText); %>
+<main class="section"><div class="wrap">
+  <div class="contact-grid">
+    <div>
+      <span class="pill">Contact</span>
+      <h1 class="mt-1">Talk to us</h1>
+      <p class="muted">Questions about a course, corporate training or payment? Message us on WhatsApp for the fastest reply, call, or send an enquiry and we will email you back within one working day.</p>
+      <div class="contact-cards">
+        <% if (wa) { %><a class="contact-card wa" href="<%= wa %>" target="_blank" rel="noopener"><span class="ic">💬</span><span><b>WhatsApp</b><br><%= site.contact_phone || '+880 1847 347 832' %></span></a><% } %>
+        <a class="contact-card" href="tel:<%= (site.contact_phone || '+8801847347832').replace(/[^\d+]/g, '') %>"><span class="ic">📞</span><span><b>Call us</b><br><%= site.contact_phone || '+880 1847 347 832' %></span></a>
+        <% if (site.contact_email) { %><a class="contact-card" href="mailto:<%= site.contact_email %>"><span class="ic">✉️</span><span><b>Email</b><br><%= site.contact_email %></span></a><% } %>
+        <div class="contact-card"><span class="ic">📍</span><span><b>Address</b><br><%= site.contact_address || 'Mirpur, Dhaka, Bangladesh' %></span></div>
+      </div>
+    </div>
+    <div class="card">
+      <% if (sent) { %>
+        <h2 class="mt-0">Thank you, <%= form.name %>! ✅</h2>
+        <p>Your message has been sent. We will reply to <b><%= form.email %></b> soon.</p>
+        <% if (wa) { %><a class="btn btn-wa" href="<%= wa %>" target="_blank" rel="noopener">💬 Need it faster? WhatsApp us</a><% } %>
+        <p class="mt-2"><a href="/courses">Browse courses →</a></p>
+      <% } else { %>
+        <h2 class="mt-0">Send an enquiry</h2>
+        <% if (errors.length) { %><div class="banner err"><% errors.forEach((e) => { %><div><%= e %></div><% }) %></div><% } %>
+        <form method="post" action="/contact" data-once><input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="grid g2">
+            <div class="field"><label for="c-name">Your name *</label><input id="c-name" name="name" value="<%= form.name %>" maxlength="100" required></div>
+            <div class="field"><label for="c-email">Email *</label><input id="c-email" name="email" type="email" value="<%= form.email %>" maxlength="160" required></div>
+          </div>
+          <div class="grid g2">
+            <div class="field"><label for="c-phone">Mobile (optional)</label><input id="c-phone" name="phone" value="<%= form.phone %>" maxlength="30" placeholder="01XXXXXXXXX" inputmode="tel"></div>
+            <div class="field"><label for="c-topic">Topic</label><select id="c-topic" name="topic"><% topics.forEach((t) => { %><option <%= form.topic === t ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
+          </div>
+          <div class="field"><label for="c-course">Course (optional)</label><select id="c-course" name="course_id"><option value="">— Not about a specific course —</option><% courses.forEach((c) => { %><option value="<%= c.id %>" <%= Number(form.course_id) === c.id ? 'selected' : '' %>><%= c.title %></option><% }) %></select></div>
+          <div class="field"><label for="c-msg">Message *</label><textarea id="c-msg" name="message" rows="5" maxlength="3000" required><%= form.message %></textarea></div>
+          <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <button class="btn btn-orange btn-block" type="submit">Send message</button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</div></main>
+<%- include('partials/foot') %>

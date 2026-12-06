@@ -373,3 +373,46 @@ body.shielded .stage>*:not(.shield-msg),body.shielded .pdf-pages{filter:blur(28p
 .shield-msg span{max-width:28rem;color:#cfe3dc;font-size:.95rem}
 .pdf-viewer>.shield-msg{position:absolute}
 body.shielded .shield-msg{display:flex}
+
+/* ---------- Contact page ---------- */
+.contact-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:2rem;align-items:start}
+@media (max-width:860px){.contact-grid{grid-template-columns:1fr}}
+.contact-cards{display:grid;gap:.7rem;margin-top:1.2rem}
+.contact-card{display:flex;gap:.9rem;align-items:center;background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:.9rem 1.1rem;color:inherit;text-decoration:none}
+a.contact-card:hover{border-color:#0E7C86}
+.contact-card .ic{font-size:1.5rem}
+.contact-card.wa{background:#ecfdf3;border-color:#86efac}
+.banner.err{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.btn-wa{background:#25D366;color:#fff}.btn-wa:hover{background:#1ebe5b;color:#fff}
+
+/* ---------- WhatsApp + chat dock ---------- */
+.help-dock{position:fixed;right:18px;bottom:18px;z-index:900;display:flex;flex-direction:column;align-items:flex-end;gap:.7rem}
+.fab{width:56px;height:56px;border-radius:50%;border:0;display:grid;place-items:center;box-shadow:0 8px 24px rgba(16,32,31,.25);cursor:pointer;font-size:1.5rem;text-decoration:none;position:relative}
+.fab-wa{background:#25D366}
+.fab-chat{background:#0E7C86;color:#fff}
+.fab-label{position:absolute;bottom:-4px;right:-4px;background:#E8732A;color:#fff;font-size:.62rem;font-weight:700;border-radius:999px;padding:1px 6px}
+.help-dock.open .fab-wa{display:none}
+.chat-panel{position:fixed;right:18px;bottom:88px;width:360px;max-width:calc(100vw - 24px);height:min(540px,calc(100vh - 120px));background:#fff;border-radius:20px;box-shadow:0 20px 50px rgba(16,32,31,.3);display:flex;flex-direction:column;overflow:hidden}
+.chat-panel[hidden]{display:none}
+.chat-panel header{background:linear-gradient(120deg,#0E7C86,#7c3aed);color:#fff;padding:.9rem 1rem;display:flex;justify-content:space-between;align-items:center}
+.chat-panel header button{background:none;border:0;color:#fff;font-size:1.1rem;cursor:pointer}
+.chat-log{flex:1;overflow-y:auto;padding:.9rem;background:#f8fafc;display:flex;flex-direction:column;gap:.5rem}
+.msg{display:flex}.msg.me{justify-content:flex-end}
+.msg .bubble{max-width:85%;padding:.6rem .8rem;border-radius:14px;font-size:.92rem;line-height:1.45;background:#fff;border:1px solid #e5e7eb}
+.msg.me .bubble{background:#0E7C86;color:#fff;border-color:#0E7C86}
+.msg .links{display:flex;flex-direction:column;gap:.3rem;margin-top:.5rem}
+.msg .links a{font-weight:600;color:#0E7C86;font-size:.86rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chips button{border:1px solid #0E7C86;background:#fff;color:#0E7C86;border-radius:999px;padding:.3rem .7rem;font-size:.8rem;cursor:pointer}
+.chips button:hover{background:#0E7C86;color:#fff}
+.typing .bubble span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:#94a3b8;animation:blink 1s infinite}
+.typing .bubble span:nth-child(2){animation-delay:.2s}.typing .bubble span:nth-child(3){animation-delay:.4s}
+@keyframes blink{50%{opacity:.2}}
+.chat-form{display:flex;border-top:1px solid #e5e7eb}
+.chat-form input{flex:1;border:0;padding:.8rem;font:inherit;outline:none}
+.chat-form button{border:0;background:#E8732A;color:#fff;padding:0 1rem;cursor:pointer;font-size:1rem}
+.chat-foot{text-align:center;padding:.4rem;color:#64748b}
+@media (max-width:520px){.help-dock{right:12px;bottom:12px}.chat-panel{right:12px;left:12px;width:auto;bottom:80px}}
+@media print{.help-dock{display:none}}
+.mb-1{margin-bottom:1rem}

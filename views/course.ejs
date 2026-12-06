@@ -31,6 +31,8 @@
           <form method="post" action="/enroll/<%= course.id %>" class="mt-2"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-orange btn-block" type="submit"><%= p === 0 ? 'Enroll for free' : 'Enroll now' %></button></form>
           <% if (seats !== null) { %><p class="small center mt-1" style="color:var(--red)">🔥 Only <%= seats %> seats left</p><% } %>
         <% } %>
+        <% const askWa = util.waLink(site.whatsapp_number || site.contact_phone, `Hi MahfuzAcademy, I'm interested in "${course.title}". Please share details.`); if (askWa) { %><a class="btn btn-wa btn-block btn-sm mt-1" href="<%= askWa %>" target="_blank" rel="noopener">💬 Ask on WhatsApp</a><% } %>
+        <a class="btn btn-ghost btn-block btn-sm mt-1" href="/contact?course=<%= encodeURIComponent(course.slug) %>">✉️ Send an enquiry</a>
         <% if (user) { %><form method="post" action="/wishlist/<%= course.id %>" class="mt-1"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-block btn-sm" type="submit"><%= wished ? '♥ In your wishlist' : '♡ Add to wishlist' %></button></form><% } %>
         <ul class="facts">
           <li>🎯 <span><%= modeLabel %></span></li>

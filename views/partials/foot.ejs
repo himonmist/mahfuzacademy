@@ -5,16 +5,33 @@
       <div>
         <a class="logo" href="/" style="color:#fff"><span class="logo-mark"><span>M</span></span><span>Mahfuz<b>Academy</b></span></a>
         <p class="mt-2" style="max-width:40ch">Practical, hands-on training in AI, software architecture, agile and leadership — online, in-person and blended — for professionals, doctors, government officers and students across Bangladesh.</p>
-        <p class="small"><%= site.contact_address || 'Mirpur, Dhaka, Bangladesh' %><br><%= site.contact_phone || '+880 1716 510 858' %><br><%= site.contact_email || 'hasan.mahfuz@linkvisionsoft.com' %></p>
+        <p class="small"><%= site.contact_address || 'Mirpur, Dhaka, Bangladesh' %><br><%= site.contact_phone || '+880 1847 347 832' %><br><%= site.contact_email || 'hasan.mahfuz@linkvisionsoft.com' %></p>
       </div>
       <div><h4>Learn</h4><a href="/courses">All courses</a><a href="/courses?mode=online">Online</a><a href="/courses?mode=physical">In-person</a><a href="/courses?mode=hybrid">Blended</a><a href="/courses?price=free">Free courses</a></div>
       <div><h4>Shop</h4><a href="/store?kind=ebook">eBooks</a><a href="/store?kind=material">Course materials</a><a href="/verify">Verify certificate</a></div>
-      <div><h4>Academy</h4><a href="/trainer">About the trainer</a><a href="/register">Create account</a><a href="/login">Log in</a><% if (site.linkedin_url) { %><a href="<%= site.linkedin_url %>" rel="noopener">LinkedIn</a><% } %><% if (site.facebook_url) { %><a href="<%= site.facebook_url %>" rel="noopener">Facebook</a><% } %></div>
+      <div><h4>Academy</h4><a href="/trainer">About the trainer</a><a href="/contact">Contact us</a><a href="/register">Create account</a><a href="/login">Log in</a><% if (site.linkedin_url) { %><a href="<%= site.linkedin_url %>" rel="noopener">LinkedIn</a><% } %><% if (site.facebook_url) { %><a href="<%= site.facebook_url %>" rel="noopener">Facebook</a><% } %></div>
     </div>
     <div class="big" aria-hidden="true">learn · build · lead</div>
     <p class="xs mt-2">© <%= new Date().getFullYear() %> MahfuzAcademy · Payments secured by SSLCommerz · bKash · Nagad</p>
   </div>
 </footer>
+<% } %>
+<% const showHelp = (typeof bare === 'undefined' || !bare) && (typeof bodyClass === 'undefined' || bodyClass !== 'protected');
+   if (showHelp) {
+     const onCourse = typeof course !== 'undefined' && course && course.title && course.slug;
+     const waMsg = onCourse ? `Hi MahfuzAcademy, I'm interested in "${course.title}" (https://mahfuzacademy.site/courses/${course.slug}). Please share details.` : "Hi MahfuzAcademy, I'd like to know about your courses.";
+     const waHref = util.waLink(site.whatsapp_number || site.contact_phone, waMsg); %>
+<div class="help-dock" id="helpdock" data-csrf="<%= csrf %>">
+  <% if (waHref) { %><a class="fab fab-wa" href="<%= waHref %>" target="_blank" rel="noopener" aria-label="Chat on WhatsApp" title="Chat on WhatsApp"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.7 5.8 5.1 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg></a><% } %>
+  <button class="fab fab-chat" type="button" id="chat-open" aria-expanded="false" aria-controls="chat-panel" title="Ask a question">💬<span class="fab-label">Help</span></button>
+  <section class="chat-panel" id="chat-panel" hidden aria-label="Support chat">
+    <header><div><b>MahfuzAcademy help</b><br><span class="xs">Instant answers · English / বাংলা</span></div><button type="button" id="chat-close" aria-label="Close chat">✕</button></header>
+    <div class="chat-log" id="chat-log" aria-live="polite"></div>
+    <form class="chat-form" id="chat-form" autocomplete="off"><input id="chat-q" maxlength="500" placeholder="Type your question…" aria-label="Your question"><button type="submit" aria-label="Send">➤</button></form>
+    <div class="chat-foot xs"><% if (waHref) { %><a href="<%= waHref %>" target="_blank" rel="noopener">WhatsApp</a> · <% } %><a href="/contact">Email enquiry</a></div>
+  </section>
+</div>
+<script src="/js/chat.js?v=<%= assetV %>" nonce="<%= nonce %>" defer></script>
 <% } %>
 <script src="/js/site.js?v=<%= assetV %>" nonce="<%= nonce %>"></script>
 </body>

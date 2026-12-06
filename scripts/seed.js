@@ -224,7 +224,7 @@ async function seed({ force = false, log = console.log } = {}) {
       p.title, slug, p.kind, p.description, util.img(p.cover), p.price, p.sale ?? null, fid, p.course ? courseIds[p.course] || null : null, p.pages);
   }
   await run("INSERT INTO coupons (code, pct_off, applies_to) VALUES ('WELCOME20', 20, 'all') ON CONFLICT (code) DO NOTHING");
-  const settings = { bkash_number: '01716510858', nagad_number: '01716510858', payment_note: 'Send money to the number above, then enter the transaction ID (TrxID) and your sending number. Access opens after we verify the payment (usually within a few hours).', contact_email: 'hasan.mahfuz@linkvisionsoft.com', contact_phone: '+880 1716 510 858', contact_address: 'Mirpur, Dhaka, Bangladesh', cert_signer_title: 'Lead Trainer, MahfuzAcademy' };
+  const settings = { bkash_number: '01716510858', nagad_number: '01716510858', payment_note: 'Send money to the number above, then enter the transaction ID (TrxID) and your sending number. Access opens after we verify the payment (usually within a few hours).', contact_email: 'hasan.mahfuz@linkvisionsoft.com', contact_phone: '+880 1847 347 832', whatsapp_number: '01847347832', contact_address: 'Mirpur, Dhaka, Bangladesh', cert_signer_title: 'Lead Trainer, MahfuzAcademy' };
   for (const [k, v] of Object.entries(settings)) await run('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT (key) DO NOTHING', k, v);
   log(`Seeded ${Object.keys(courseIds).length} courses, ${PRODUCTS.length} products.`);
   return { courseIds };

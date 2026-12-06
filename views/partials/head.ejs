@@ -26,6 +26,7 @@
       <a href="/store" class="<%= path.startsWith('/store') ? 'on' : '' %>">eBooks</a>
       <a href="/trainer" class="<%= path === '/trainer' ? 'on' : '' %>">Trainer</a>
       <a href="/verify" class="<%= path.startsWith('/verify') ? 'on' : '' %>">Verify</a>
+      <a href="/contact" class="<%= path === '/contact' ? 'on' : '' %>">Contact</a>
       <% if (user) { %>
         <a href="/me" class="<%= path.startsWith('/me') ? 'on' : '' %>">My learning</a>
         <form class="inline" method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost" type="submit">Log out</button></form>

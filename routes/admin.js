@@ -43,6 +43,10 @@ router.post('/logout', (req, res) => {
 
 router.use(requireAdmin);
 router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); res.locals.adminArea = true; next(); });
+router.use(async (req, res, next) => {
+  try { res.locals.newEnquiries = Number((await one("SELECT COUNT(*) AS n FROM enquiries WHERE status = 'new'")).n) || 0; } catch (e) { res.locals.newEnquiries = 0; }
+  next();
+});
 
 router.get('/', async (req, res) => {
   const stats = await one(`SELECT
@@ -208,7 +212,7 @@ router.post('/reviews/:id/toggle', async (req, res) => {
 });
 
 // ---------------------------------------------------------------- settings & logs
-const SETTING_KEYS = ['bkash_number', 'nagad_number', 'payment_note', 'contact_email', 'contact_phone', 'contact_address', 'cert_signer_title', 'hero_title', 'hero_subtitle', 'facebook_url', 'linkedin_url', 'youtube_url'];
+const SETTING_KEYS = ['bkash_number', 'nagad_number', 'payment_note', 'contact_email', 'contact_phone', 'whatsapp_number', 'contact_address', 'cert_signer_title', 'hero_title', 'hero_subtitle', 'facebook_url', 'linkedin_url', 'youtube_url'];
 router.get('/settings', async (req, res) => {
   res.render('admin/settings', { title: 'Settings', admins: await all('SELECT id, name, email, created_at FROM admins ORDER BY id'), keys: SETTING_KEYS,
     diag: { db: process.env.DATABASE_URL ? 'Postgres (Neon)' : 'Embedded PGlite (development)', smtp: smtpConfigured(), sslcz: pay.sslczConfigured() ? (process.env.SSLCZ_SANDBOX === 'false' ? 'Live' : 'Sandbox') : 'Not configured', https: req.secure, ip: req.ip, maxUpload: storage.MAX_MB } });
@@ -245,6 +249,16 @@ router.post('/settings/admins', async (req, res) => {
   res.redirect('/admin/settings');
 });
 router.get('/activity', async (req, res) => res.render('admin/activity', { title: 'Activity log', rows: await all('SELECT * FROM activities ORDER BY id DESC LIMIT 500') }));
+router.get('/enquiries', async (req, res) => {
+  const status = req.query.status === 'handled' ? 'handled' : req.query.status === 'all' ? 'all' : 'new';
+  const rows = await all(`SELECT e.*, c.title AS course_title FROM enquiries e LEFT JOIN courses c ON c.id = e.course_id ${status === 'all' ? '' : 'WHERE e.status = ?'} ORDER BY e.id DESC LIMIT 300`, ...(status === 'all' ? [] : [status]));
+  res.render('admin/enquiries', { title: 'Enquiries', rows, status });
+});
+router.post('/enquiries/:id/status', async (req, res) => {
+  const st = req.body.status === 'new' ? 'new' : 'handled';
+  await run('UPDATE enquiries SET status = ? WHERE id = ?', st, Number(req.params.id));
+  res.redirect('/admin/enquiries' + (st === 'new' ? '?status=handled' : ''));
+});
 router.get('/emails', async (req, res) => res.render('admin/emails', { title: 'Email outbox', rows: await all('SELECT id, to_email, subject, status, error, created_at FROM emails ORDER BY id DESC LIMIT 300') }));
 router.get('/emails/:id', async (req, res) => {
   const e = await one('SELECT * FROM emails WHERE id = ?', Number(req.params.id));

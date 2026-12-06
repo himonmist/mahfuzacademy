@@ -1,0 +1,25 @@
+<%- include('partials/top') %>
+<h1 class="mt-0">Enquiries</h1>
+<p class="muted">Messages sent from the website's Contact page. Each one is also emailed to the contact email in Settings.</p>
+<div class="row mb-1">
+  <a class="btn btn-sm <%= status === 'new' ? 'btn-teal' : 'btn-ghost' %>" href="/admin/enquiries">New</a>
+  <a class="btn btn-sm <%= status === 'handled' ? 'btn-teal' : 'btn-ghost' %>" href="/admin/enquiries?status=handled">Handled</a>
+  <a class="btn btn-sm <%= status === 'all' ? 'btn-teal' : 'btn-ghost' %>" href="/admin/enquiries?status=all">All</a>
+</div>
+<% if (!rows.length) { %><div class="card"><p class="muted mt-0">No <%= status === 'all' ? '' : status %> enquiries.</p></div><% } %>
+<% rows.forEach((r) => { const wa = r.phone ? util.waLink(r.phone, `Hi ${r.name}, this is MahfuzAcademy replying to your enquiry.`) : ''; %>
+<div class="card mb-1">
+  <div class="row between">
+    <div><b><%= r.name %></b> · <span class="pill"><%= r.topic %></span><% if (r.course_title) { %> · <span class="small"><%= r.course_title %></span><% } %><br>
+      <span class="xs muted"><%= util.fmtDateTime(r.created_at) %> · <%= r.email %><%= r.phone ? ' · ' + r.phone : '' %></span></div>
+    <span class="pill <%= r.status === 'new' ? 'pink' : 'green' %>"><%= r.status %></span>
+  </div>
+  <p style="white-space:pre-wrap"><%= r.message %></p>
+  <div class="row">
+    <a class="btn btn-sm btn-teal" href="mailto:<%= r.email %>?subject=<%= encodeURIComponent('Re: your enquiry to MahfuzAcademy') %>">✉️ Reply by email</a>
+    <% if (wa) { %><a class="btn btn-sm btn-wa" href="<%= wa %>" target="_blank" rel="noopener">💬 WhatsApp</a><% } %>
+    <form method="post" action="/admin/enquiries/<%= r.id %>/status"><%- include('partials/csrf') %><input type="hidden" name="status" value="<%= r.status === 'new' ? 'handled' : 'new' %>"><button class="btn btn-sm btn-ghost"><%= r.status === 'new' ? '✓ Mark handled' : 'Mark as new' %></button></form>
+  </div>
+</div>
+<% }) %>
+<%- include('partials/bottom') %>

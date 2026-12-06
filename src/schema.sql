@@ -365,3 +365,18 @@ CREATE TABLE IF NOT EXISTS course_sponsors (
   position INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_sponsors_course ON course_sponsors(course_id, position)
+;
+CREATE TABLE IF NOT EXISTS enquiries (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  topic TEXT NOT NULL DEFAULT 'General',
+  course_id INTEGER REFERENCES courses(id) ON DELETE SET NULL,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  ip TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_enquiries_status ON enquiries(status, created_at)

@@ -39,16 +39,29 @@ async function boot() {
       await run('UPDATE admins SET password_hash = ? WHERE id = ?', bcrypt.hashSync(envPass, 11), ex.id);
       console.log(`Admin password reset from ADMIN_PASSWORD for ${envEmail}. Remove ADMIN_RESET_PASSWORD now.`);
     }
-    return;
+  } else {
+    const n = (await one('SELECT COUNT(*) AS n FROM admins')).n;
+    if (n === 0) {
+      const email = (process.env.ADMIN_EMAIL || 'admin@mahfuzacademy.site').toLowerCase();
+      const generated = !process.env.ADMIN_PASSWORD;
+      const password = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
+      await run('INSERT INTO admins (name, email, password_hash) VALUES (?,?,?) ON CONFLICT (email) DO NOTHING', process.env.ADMIN_NAME || 'MD Hasan Mahfuz', email, bcrypt.hashSync(password, 11));
+      console.log(`Admin account created: ${email}${generated ? `  password: ${password}  (change it in Admin → Settings)` : ''}`);
+    }
   }
-  const n = (await one('SELECT COUNT(*) AS n FROM admins')).n;
-  if (n > 0) return;
-  const email = (process.env.ADMIN_EMAIL || 'admin@mahfuzacademy.site').toLowerCase();
-  const generated = !process.env.ADMIN_PASSWORD;
-  const password = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
-  await run('INSERT INTO admins (name, email, password_hash) VALUES (?,?,?) ON CONFLICT (email) DO NOTHING', process.env.ADMIN_NAME || 'MD Hasan Mahfuz', email, bcrypt.hashSync(password, 11));
-  console.log(`Admin account created: ${email}${generated ? `  password: ${password}  (change it in Admin → Settings)` : ''}`);
+  await contactDefaults();
 }
+
+/** Contact number 01847347832 (WhatsApp too). Only replaces the old default, never a number set in Admin → Settings. */
+const CONTACT_PHONE = '+880 1847 347 832';
+async function contactDefaults() {
+  const old = await one("SELECT value FROM settings WHERE key = 'contact_phone'");
+  if (!old || !old.value || old.value === '+880 1716 510 858') {
+    await run("INSERT INTO settings (key, value) VALUES ('contact_phone', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", CONTACT_PHONE);
+  }
+  await run("INSERT INTO settings (key, value) VALUES ('whatsapp_number', ?) ON CONFLICT (key) DO NOTHING", '01847347832');
+}
+app.locals.CONTACT_PHONE = CONTACT_PHONE;
 
 // ---- security headers ----------------------------------------------------------------------------
 app.use((req, res, next) => {
@@ -159,6 +172,7 @@ app.use((req, res, next) => {
 });
 
 app.use(require('../routes/public'));
+app.use(require('../routes/support'));
 app.use(require('../routes/account'));
 app.use(require('../routes/checkout'));
 app.use(require('../routes/student'));

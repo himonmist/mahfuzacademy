@@ -107,4 +107,19 @@ function watermark(who) {
   return [who.name, who.email, who.phone].filter(Boolean).join(' · ');
 }
 
-module.exports = { watermark, TZ, today, addDays, fmtDate, fmtDateTime, fmtRange, money, slugify, randomToken, isEmail, isDate, normPhone, passwordVersion, safeRedirect, baseUrl, int, clamp, str, lines, img, shuffle, esc };
+/** WhatsApp number in international form without "+": "01847347832" / "+880 1847-347832" -> "8801847347832". */
+function waNumber(v) {
+  const d = String(v || '').replace(/\D/g, '');
+  if (/^01[3-9]\d{8}$/.test(d)) return `88${d}`;
+  if (/^8801[3-9]\d{8}$/.test(d)) return d;
+  if (/^\d{8,15}$/.test(d)) return d;
+  return '';
+}
+/** Click-to-chat link that opens WhatsApp (app or web) with a pre-filled message. */
+function waLink(number, text = '') {
+  const n = waNumber(number);
+  if (!n) return '';
+  return `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+}
+
+module.exports = { waNumber, waLink, watermark, TZ, today, addDays, fmtDate, fmtDateTime, fmtRange, money, slugify, randomToken, isEmail, isDate, normPhone, passwordVersion, safeRedirect, baseUrl, int, clamp, str, lines, img, shuffle, esc };

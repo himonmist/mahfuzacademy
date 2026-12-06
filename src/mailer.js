@@ -19,14 +19,14 @@ function getTransporter() {
 }
 
 /** Sends (or without SMTP only logs to Admin → Emails) an email. */
-async function sendMail({ to, subject, html, attachments }) {
+async function sendMail({ to, subject, html, attachments, replyTo }) {
   const { run } = require('./db');
   const t = getTransporter();
   let status = 'logged';
   let error = t ? null : 'SMTP not configured';
   if (t) {
     try {
-      await t.sendMail({ from: process.env.MAIL_FROM || `MahfuzAcademy <${process.env.SMTP_USER}>`, to, subject, html, attachments });
+      await t.sendMail({ from: process.env.MAIL_FROM || `MahfuzAcademy <${process.env.SMTP_USER}>`, to, subject, html, attachments, ...(replyTo ? { replyTo } : {}) });
       status = 'sent';
     } catch (e) {
       status = 'failed';
