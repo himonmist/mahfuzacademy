@@ -24,6 +24,21 @@ const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toSt
 let bootPromise = null;
 async function boot() {
   await ready();
+  // The admin named in ADMIN_EMAIL / ADMIN_PASSWORD always exists. Its password is only replaced when
+  // ADMIN_RESET_PASSWORD=true, so a password changed in Admin → Settings is not overwritten on restart.
+  const envEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const envPass = process.env.ADMIN_PASSWORD || '';
+  if (envEmail && envPass) {
+    const ex = await one('SELECT id FROM admins WHERE email = ?', envEmail);
+    if (!ex) {
+      await run('INSERT INTO admins (name, email, password_hash) VALUES (?,?,?) ON CONFLICT (email) DO NOTHING', process.env.ADMIN_NAME || 'MD Hasan Mahfuz', envEmail, bcrypt.hashSync(envPass, 11));
+      console.log(`Admin account created: ${envEmail}`);
+    } else if (process.env.ADMIN_RESET_PASSWORD === 'true') {
+      await run('UPDATE admins SET password_hash = ? WHERE id = ?', bcrypt.hashSync(envPass, 11), ex.id);
+      console.log(`Admin password reset from ADMIN_PASSWORD for ${envEmail}. Remove ADMIN_RESET_PASSWORD now.`);
+    }
+    return;
+  }
   const n = (await one('SELECT COUNT(*) AS n FROM admins')).n;
   if (n > 0) return;
   const email = (process.env.ADMIN_EMAIL || 'admin@mahfuzacademy.site').toLowerCase();
@@ -160,4 +175,5 @@ app.use((err, req, res, next) => {
   res.status(500).render('error', { title: 'Something went wrong', message: 'An unexpected error occurred. Please try again.' });
 });
 
+app.boot = boot;
 module.exports = app;
