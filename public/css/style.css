@@ -237,13 +237,13 @@ table.t td{padding:.65rem .5rem;border-bottom:1px solid var(--line);vertical-ali
 .doc-view::after{content:"";position:absolute;inset:0;background-image:var(--wm);pointer-events:none}
 .protect,.stage,.doc-view{-webkit-touch-callout:none}
 .text-lesson{background:#fff;border-radius:18px;padding:1.6rem;line-height:1.75}
-.pdf-viewer{background:#1c2b2a;display:flex;flex-direction:column;height:78vh}
+.pdf-viewer{background:#1c2b2a;display:flex;flex-direction:column;height:78vh;height:min(78dvh,900px);max-width:100%;border-radius:inherit}
 .pdf-bar{display:flex;justify-content:space-between;align-items:center;padding:.5rem .8rem;background:#10201F;color:#fff}
 .pdf-bar .muted{color:#9fb3aa}
 .icon-btn{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:1rem}
-.pdf-pages{flex:1;overflow:auto;padding:1rem;display:flex;flex-direction:column;align-items:center;gap:1rem}
-.pdf-page{position:relative;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-.pdf-page canvas{display:block}
+.pdf-pages{flex:1;min-height:0;overflow:auto;padding:1rem;display:flex;flex-direction:column;align-items:flex-start;gap:1rem;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.pdf-page{position:relative;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.4);flex:none;margin:0 auto;overflow:hidden}
+.pdf-page canvas{display:block;width:100%;height:100%}
 .pdf-wm{position:absolute;inset:0;pointer-events:none;z-index:2}
 .pdf-loading{color:#fff;text-align:center;margin:auto}
 .spinner{width:36px;height:36px;border:4px solid rgba(255,255,255,.2);border-top-color:var(--lime);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto}
@@ -352,3 +352,14 @@ a.kpi{color:inherit;display:block}
 .cert-preview{width:100%;aspect-ratio:1.414;border:0;border-radius:14px;background:#fff;box-shadow:var(--shadow)}
 .fact-chips{display:flex;flex-wrap:wrap;gap:.4rem}.fact-chips span{padding:.3rem .7rem;border-radius:999px;background:rgba(124,58,237,.08);font-size:.82rem}
 .color-row{display:flex;gap:.6rem;align-items:center}.color-row input[type=color]{width:52px;height:40px;padding:2px;border-radius:10px}
+
+/* PDF viewer on phones: thinner margins, compact toolbar, full-screen uses the whole screen */
+@media (max-width:640px){
+  .pdf-viewer{height:70vh;height:72dvh}
+  .pdf-pages{padding:.4rem;gap:.5rem}
+  .pdf-bar{padding:.35rem .45rem;gap:.3rem}
+  .pdf-bar .icon-btn{width:34px;height:34px;min-width:34px}
+  #pdf-zoom{display:inline-block;min-width:2.6em;text-align:center}
+}
+.pdf-viewer:fullscreen{height:100vh;height:100dvh;border-radius:0}
+.pdf-viewer:fullscreen .pdf-pages{padding:.4rem}

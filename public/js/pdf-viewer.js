@@ -63,6 +63,22 @@ async function openDocument(src) {
 let doc;
 let scale = 1;
 let fitScale = 1;
+let fitted = true; // follow the screen size (rotation, resize) until the reader zooms by hand
+
+// Fit to the available width; in full screen (or a short landscape phone screen) fit the whole page.
+function computeFit(w, h) {
+  const cs = getComputedStyle(scroll);
+  const availW = scroll.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const availH = scroll.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  let f = availW / w;
+  if (document.fullscreenElement || (w > h && f * h > availH)) f = Math.min(f, availH / h);
+  return Math.max(0.2, Math.min(2.5, f));
+}
+function refit() {
+  if (!pages.length) return;
+  fitScale = computeFit(pages[0].w, pages[0].h);
+  if (fitted) { scale = fitScale; layout(); } else document.getElementById('pdf-zoom').textContent = `${Math.round((scale / fitScale) * 100)}%`;
+}
 const pages = [];
 const io = new IntersectionObserver((entries) => {
   for (const en of entries) if (en.isIntersecting) render(Number(en.target.dataset.n));
@@ -117,6 +133,9 @@ async function render(n) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.floor(vp.width);
   canvas.height = Math.floor(vp.height);
+  // drawn at device-pixel density for sharpness, displayed at the page box size (otherwise phones show a 2x crop)
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
   await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
   if (p.rendered !== scale) return;
   p.el.querySelector('canvas')?.remove();
@@ -134,7 +153,7 @@ async function main() {
   document.getElementById('pdf-pages').textContent = doc.numPages;
   const first = await doc.getPage(1);
   const v1 = first.getViewport({ scale: 1 });
-  fitScale = Math.min(2.5, (scroll.clientWidth - 32) / v1.width);
+  fitScale = computeFit(v1.width, v1.height);
   scale = fitScale;
   const wmBg = window.watermarkUrl ? window.watermarkUrl(wmText) : '';
   for (let n = 1; n <= doc.numPages; n++) {
@@ -153,21 +172,20 @@ async function main() {
   layout();
 }
 
-const zoom = (f) => { scale = Math.max(0.4, Math.min(4, scale * f)); layout(); };
+const zoom = (f) => { fitted = false; scale = Math.max(0.2, Math.min(5, scale * f)); layout(); };
 document.getElementById('pdf-in').onclick = () => zoom(1.2);
 document.getElementById('pdf-out').onclick = () => zoom(1 / 1.2);
-document.getElementById('pdf-fit').onclick = () => { scale = fitScale; layout(); };
+document.getElementById('pdf-fit').onclick = () => { fitted = true; refit(); };
 document.getElementById('pdf-full').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else box.requestFullscreen?.();
 };
-document.addEventListener('fullscreenchange', () => {
-  setTimeout(() => {
-    if (!pages.length) return;
-    fitScale = Math.min(2.5, (scroll.clientWidth - 32) / pages[0].w);
-    scale = fitScale;
-    layout();
-  }, 150);
-});
+document.addEventListener('fullscreenchange', () => { fitted = true; setTimeout(refit, 150); });
+// phone rotation / window resize / mobile address bar showing or hiding
+let resizeTimer;
+const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(refit, 200); };
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', onResize);
+if (window.ResizeObserver) new ResizeObserver(onResize).observe(scroll);
 
 main();
