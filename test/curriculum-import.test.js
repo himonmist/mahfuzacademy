@@ -172,3 +172,29 @@ test('deleting a module also deletes its quiz and assignment', async () => {
   assert.equal((await db.one('SELECT COUNT(*) AS n FROM assignments WHERE course_id = ?', cid)).n, 1);
   assert.equal((await db.one('SELECT COUNT(*) AS n FROM quizzes WHERE course_id = ? AND module_id IS NULL', cid)).n, 0);
 });
+
+test('import and clean-up use a handful of database statements (no per-row round trips that time out behind nginx)', async () => {
+  const cid = await newCourse('Round Trip Course');
+  const parsed = importer.parseCurriculumHtml((await require('mammoth').convertToHtml({ buffer: await makeDocx(guideBlocks(44)) })).value);
+  const realTx = db.tx;
+  let statements = 0;
+  db.tx = (fn) => realTx((t) => {
+    const counted = {};
+    for (const k of ['one', 'all', 'run', 'insert']) counted[k] = (...a) => { statements++; return t[k](...a); };
+    return fn(counted);
+  });
+  try {
+    const r = await importer.importCurriculum(cid, parsed);
+    assert.equal(r.created, 44);
+    assert.ok(statements <= 12, `import used ${statements} statements`);
+    statements = 0;
+    await importer.importCurriculum(cid, parsed, { mode: 'replace' });
+    assert.ok(statements <= 16, `replace used ${statements} statements`);
+    statements = 0;
+    await importer.removeDuplicates(cid);
+    assert.ok(statements <= 12, `clean-up used ${statements} statements`);
+  } finally {
+    db.tx = realTx;
+  }
+  assert.equal((await db.one('SELECT COUNT(*) AS n FROM quiz_questions q JOIN quizzes z ON z.id = q.quiz_id WHERE z.course_id = ?', cid)).n, 88);
+});

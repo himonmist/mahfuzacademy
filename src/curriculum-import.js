@@ -143,74 +143,95 @@ async function parseDocx(buffer) {
 
 const readMin = (html) => Math.max(5, Math.min(120, Math.round(strip(html).split(/\s+/).length / 180)));
 
+// ---------------------------------------------------------------------------------- set-based SQL helpers
+// Production talks to Neon over the internet, so every statement costs a network round trip. Imports and clean-ups
+// therefore use a handful of multi-row statements instead of one statement per row (which hit the nginx timeout).
+const marks = (n) => Array.from({ length: n }, () => '?').join(',');
+/** Multi-row INSERT in chunks (Postgres allows 65535 parameters per statement). Returns RETURNING rows. */
+async function bulkInsert(t, table, cols, rows, returning = '') {
+  const out = [];
+  const per = Math.max(1, Math.floor(20000 / cols.length));
+  for (let i = 0; i < rows.length; i += per) {
+    const chunk = rows.slice(i, i + per);
+    const sql = `INSERT INTO ${table} (${cols.join(', ')}) VALUES ${chunk.map(() => `(${marks(cols.length)})`).join(', ')}${returning ? ` RETURNING ${returning}` : ''}`;
+    const r = await t.run(sql, ...chunk.flat());
+    if (returning) out.push(...r.rows);
+  }
+  return out;
+}
+/** Deletes modules with everything in them (items cascade; quizzes and assignments deleted explicitly). Returns file ids. */
+async function deleteModules(t, ids) {
+  if (!ids.length) return [];
+  const files = await t.all(`SELECT file_id FROM items WHERE module_id IN (${marks(ids.length)}) AND file_id IS NOT NULL`, ...ids);
+  await t.run(`DELETE FROM quizzes WHERE module_id IN (${marks(ids.length)})`, ...ids);
+  await t.run(`DELETE FROM assignments WHERE module_id IN (${marks(ids.length)})`, ...ids);
+  await t.run(`DELETE FROM modules WHERE id IN (${marks(ids.length)})`, ...ids);
+  return files.map((f) => f.file_id);
+}
+const deleteModule = (t, id) => deleteModules(t, [id]);
+
 /**
- * Creates modules, lesson notes, trainer guides, assignments and quizzes.
+ * Creates modules, lesson notes, trainer guides, assignments and quizzes in about ten statements.
  * mode: 'skip' keeps classes whose day number already exists; 'replace' deletes and rebuilds them.
  */
 async function importCurriculum(courseId, parsed, { mode = 'skip', openNow = false } = {}) {
   const { tx } = require('./db');
-  return tx(async (t) => {
+  const cid = Number(courseId);
+  const files = [];
+  const r = await tx(async (t) => {
     // One import per course at a time: a second (double-clicked / retried) import waits, then sees the first one's classes.
-    await t.run('SELECT pg_advisory_xact_lock(?)', 9283000 + Number(courseId));
+    await t.run('SELECT pg_advisory_xact_lock(?)', 9283000 + cid);
     const r = { created: 0, replaced: 0, skipped: 0, quizzes: 0, questions: 0, assignments: 0 };
-    const existing = await t.all('SELECT id, day_no FROM modules WHERE course_id = ? AND day_no IS NOT NULL', courseId);
-    const byDay = new Map(existing.map((m) => [m.day_no, m.id]));
+    const existing = await t.all('SELECT id, day_no FROM modules WHERE course_id = ? AND day_no IS NOT NULL', cid);
+    const byDay = new Map();
+    for (const m of existing) { if (!byDay.has(m.day_no)) byDay.set(m.day_no, []); byDay.get(m.day_no).push(m.id); }
+    const seen = new Set();
+    const todo = [];
+    const replaceIds = [];
     for (const c of parsed.classes) {
+      if (seen.has(c.no)) continue;
+      seen.add(c.no);
       const old = byDay.get(c.no);
       if (old && mode !== 'replace') { r.skipped++; continue; }
-      if (old) {
-        await deleteModule(t, old);
-        r.replaced++;
-      } else r.created++;
-      const title = `Class ${c.no}: ${c.title}`.slice(0, 200);
-      const mid = await t.insert('INSERT INTO modules (course_id, title, description, day_no, release_at, is_open, position) VALUES (?,?,?,?,NULL,?,?)',
-        courseId, title, c.meta || null, c.no, openNow ? 1 : 0, c.no);
-      let pos = 0;
-      if (c.no === parsed.classes[0].no && parsed.programHtml) {
-        await t.insert('INSERT INTO items (course_id, module_id, title, kind, body, duration_min, required, published, position) VALUES (?,?,?,?,?,?,0,0,?)',
-          courseId, mid, 'Trainer guide: program design (admins only)', 'text', parsed.programHtml, readMin(parsed.programHtml), pos++);
-      }
-      if (c.lessonHtml) {
-        await t.insert('INSERT INTO items (course_id, module_id, title, kind, body, duration_min, required, published, position) VALUES (?,?,?,?,?,?,1,1,?)',
-          courseId, mid, `Class ${c.no} lesson notes`, 'text', c.lessonHtml, readMin(c.lessonHtml), pos++);
-      }
-      if (c.trainerHtml) {
-        await t.insert('INSERT INTO items (course_id, module_id, title, kind, body, duration_min, required, published, position) VALUES (?,?,?,?,?,?,0,0,?)',
-          courseId, mid, `Class ${c.no} trainer guide (admins only)`, 'text', c.trainerHtml, readMin(c.trainerHtml), pos++);
-      }
-      if (c.assignment) {
-        await t.insert('INSERT INTO assignments (course_id, module_id, title, instructions, max_marks, pass_marks, due_at, required, position) VALUES (?,?,?,?,10,5,NULL,1,?)',
-          courseId, mid, `Class ${c.no} assignment`, c.assignment, c.no);
-        r.assignments++;
-      }
-      const good = c.quiz.filter((q) => q.correct >= 0 && q.correct < q.options.length);
-      if (good.length) {
-        const qid = await t.insert(`INSERT INTO quizzes (course_id, module_id, title, is_final, required, time_limit_min, pass_pct, max_attempts, max_violations, show_answers, position)
-          VALUES (?,?,?,0,1,?,60,3,3,'after_submit',?)`, courseId, mid, `Class ${c.no} quiz`, Math.max(5, good.length), c.no);
-        // one multi-row insert per quiz (far fewer round trips to the database)
-        await t.run(`INSERT INTO quiz_questions (quiz_id, question, options, correct, explanation, position) VALUES ${good.map(() => '(?,?,?,?,?,?)').join(', ')}`,
-          ...good.flatMap((q, k) => [qid, q.question.slice(0, 1000), JSON.stringify(q.options.map((o) => o.slice(0, 500))), q.correct, q.explanation || null, k]));
-        r.quizzes++;
-        r.questions += good.length;
-      }
+      if (old) { replaceIds.push(...old); r.replaced++; } else r.created++;
+      todo.push(c);
     }
+    files.push(...(await deleteModules(t, replaceIds)));
+    if (!todo.length) return r;
+
+    const mods = await bulkInsert(t, 'modules', ['course_id', 'title', 'description', 'day_no', 'release_at', 'is_open', 'position'],
+      todo.map((c) => [cid, `Class ${c.no}: ${c.title}`.slice(0, 200), c.meta || null, c.no, null, openNow ? 1 : 0, c.no]), 'id, day_no');
+    const mid = new Map(mods.map((m) => [Number(m.day_no), Number(m.id)]));
+    const firstNo = parsed.classes[0].no;
+
+    const items = [];
+    const assignments = [];
+    const quizzes = [];
+    for (const c of todo) {
+      const m = mid.get(c.no);
+      let pos = 0;
+      if (c.no === firstNo && parsed.programHtml) items.push([cid, m, 'Trainer guide: program design (admins only)', 'text', parsed.programHtml, readMin(parsed.programHtml), 0, 0, pos++]);
+      if (c.lessonHtml) items.push([cid, m, `Class ${c.no} lesson notes`, 'text', c.lessonHtml, readMin(c.lessonHtml), 1, 1, pos++]);
+      if (c.trainerHtml) items.push([cid, m, `Class ${c.no} trainer guide (admins only)`, 'text', c.trainerHtml, readMin(c.trainerHtml), 0, 0, pos++]);
+      if (c.assignment) assignments.push([cid, m, `Class ${c.no} assignment`, c.assignment, 10, 5, null, 1, c.no]);
+      const good = c.quiz.filter((q) => q.correct >= 0 && q.correct < q.options.length);
+      if (good.length) quizzes.push({ m, good, row: [cid, m, `Class ${c.no} quiz`, 0, 1, Math.max(5, good.length), 60, 3, 3, 'after_submit', c.no] });
+    }
+    await bulkInsert(t, 'items', ['course_id', 'module_id', 'title', 'kind', 'body', 'duration_min', 'required', 'published', 'position'], items);
+    await bulkInsert(t, 'assignments', ['course_id', 'module_id', 'title', 'instructions', 'max_marks', 'pass_marks', 'due_at', 'required', 'position'], assignments);
+    const qrows = await bulkInsert(t, 'quizzes', ['course_id', 'module_id', 'title', 'is_final', 'required', 'time_limit_min', 'pass_pct', 'max_attempts', 'max_violations', 'show_answers', 'position'],
+      quizzes.map((q) => q.row), 'id, module_id');
+    const qid = new Map(qrows.map((q) => [Number(q.module_id), Number(q.id)]));
+    const questions = quizzes.flatMap((q) => q.good.map((x, k) => [qid.get(q.m), x.question.slice(0, 1000), JSON.stringify(x.options.map((o) => o.slice(0, 500))), x.correct, x.explanation || null, k]));
+    await bulkInsert(t, 'quiz_questions', ['quiz_id', 'question', 'options', 'correct', 'explanation', 'position'], questions);
+    r.assignments = assignments.length;
+    r.quizzes = quizzes.length;
+    r.questions = questions.length;
     return r;
   });
+  for (const f of files) await storage.deleteFile(f);
+  return r;
 }
-
-/** Deletes a module with everything in it (items cascade; quizzes and assignments are deleted explicitly). Returns file ids to remove. */
-async function deleteModule(t, moduleId) {
-  const files = await t.all('SELECT file_id FROM items WHERE module_id = ? AND file_id IS NOT NULL', moduleId);
-  await t.run('DELETE FROM quizzes WHERE module_id = ?', moduleId);
-  await t.run('DELETE FROM assignments WHERE module_id = ?', moduleId);
-  await t.run('DELETE FROM modules WHERE id = ?', moduleId);
-  return files.map((f) => f.file_id);
-}
-
-const activity = (t, moduleId) => t.one(`SELECT
-  (SELECT COUNT(*) FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id WHERE q.module_id = ?) +
-  (SELECT COUNT(*) FROM submissions s JOIN assignments x ON x.id = s.assignment_id WHERE x.module_id = ?) +
-  (SELECT COUNT(*) FROM item_progress p JOIN items i ON i.id = p.item_id WHERE i.module_id = ?) AS n`, moduleId, moduleId, moduleId).then((r) => Number(r.n));
 
 /** Modules that repeat an earlier module's class number and title. */
 async function findDuplicates(courseId, t = require('./db')) {
@@ -233,26 +254,39 @@ async function findOrphans(courseId, t = require('./db')) {
   return { quizzes: quizzes.map((x) => x.id), assignments: assignments.map((x) => x.id) };
 }
 
+/** Learner activity (attempts + submissions + completed materials) per module id, in three queries. */
+async function activityByModule(t, ids) {
+  const n = new Map(ids.map((id) => [id, 0]));
+  if (!ids.length) return n;
+  const ph = marks(ids.length);
+  const add = (rows) => rows.forEach((r) => n.set(Number(r.module_id), (n.get(Number(r.module_id)) || 0) + Number(r.n)));
+  add(await t.all(`SELECT q.module_id, COUNT(*) AS n FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id WHERE q.module_id IN (${ph}) GROUP BY q.module_id`, ...ids));
+  add(await t.all(`SELECT x.module_id, COUNT(*) AS n FROM submissions s JOIN assignments x ON x.id = s.assignment_id WHERE x.module_id IN (${ph}) GROUP BY x.module_id`, ...ids));
+  add(await t.all(`SELECT i.module_id, COUNT(*) AS n FROM item_progress p JOIN items i ON i.id = p.item_id WHERE i.module_id IN (${ph}) GROUP BY i.module_id`, ...ids));
+  return n;
+}
+
 /**
  * Keeps one module per (class number, title): the one learners have used, otherwise the first one created.
- * Also removes unused "Class N quiz/assignment" leftovers of deleted modules.
+ * Also removes unused "Class N quiz/assignment" leftovers of deleted modules. About ten statements in total.
  */
 async function removeDuplicates(courseId) {
   const { tx } = require('./db');
   const files = [];
   const r = await tx(async (t) => {
     await t.run('SELECT pg_advisory_xact_lock(?)', 9283000 + Number(courseId));
-    let modules = 0;
-    for (const g of await findDuplicates(courseId, t)) {
-      const scored = [];
-      for (const m of g) scored.push({ m, n: await activity(t, m.id) });
-      scored.sort((a, b) => b.n - a.n || a.m.id - b.m.id);
-      for (const { m } of scored.slice(1)) { files.push(...(await deleteModule(t, m.id))); modules++; }
+    const groups = await findDuplicates(courseId, t);
+    const act = await activityByModule(t, groups.flat().map((m) => m.id));
+    const drop = [];
+    for (const g of groups) {
+      const sorted = [...g].sort((a, b) => act.get(b.id) - act.get(a.id) || a.id - b.id);
+      drop.push(...sorted.slice(1).map((m) => m.id));
     }
+    files.push(...(await deleteModules(t, drop)));
     const o = await findOrphans(courseId, t);
-    for (const id of o.quizzes) await t.run('DELETE FROM quizzes WHERE id = ?', id);
-    for (const id of o.assignments) await t.run('DELETE FROM assignments WHERE id = ?', id);
-    return { modules, quizzes: o.quizzes.length, assignments: o.assignments.length };
+    if (o.quizzes.length) await t.run(`DELETE FROM quizzes WHERE id IN (${marks(o.quizzes.length)})`, ...o.quizzes);
+    if (o.assignments.length) await t.run(`DELETE FROM assignments WHERE id IN (${marks(o.assignments.length)})`, ...o.assignments);
+    return { modules: drop.length, quizzes: o.quizzes.length, assignments: o.assignments.length };
   });
   for (const f of files) await storage.deleteFile(f);
   return r;
