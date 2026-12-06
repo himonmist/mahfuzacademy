@@ -9,6 +9,7 @@ const certs = require('../src/certificates');
 const notify = require('../src/notify');
 const util = require('../src/util');
 const att = require('../src/attendance');
+const importer = require('../src/curriculum-import');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: storage.MAX_MB * 1024 * 1024, files: 1, fields: 60 } });
@@ -598,6 +599,28 @@ router.get('/certificates/:uid.pdf', async (req, res, next) => {
   const c = await one('SELECT * FROM certificates WHERE uid = ?', String(req.params.uid));
   if (!c) return next();
   res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${c.uid}.pdf"`, 'Cache-Control': 'no-store' }).send(await certs.certificatePdf(c));
+});
+
+// ---------------------------------------------------------------- import curriculum from a Word course guide
+const docxUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1, fields: 10 } }).single('file');
+router.get('/courses/:id/import', async (req, res) => {
+  const c = await loadCourse(req, res);
+  if (!c) return;
+  const days = await all('SELECT day_no FROM modules WHERE course_id = ? AND day_no IS NOT NULL ORDER BY day_no', c.id);
+  res.render('admin/import', { title: `Import curriculum · ${c.title}`, c, days: days.map((d) => d.day_no) });
+});
+router.post('/courses/:id/import', docxUpload, async (req, res) => {
+  const c = await loadCourse(req, res);
+  if (!c) return;
+  const back = `/admin/courses/${c.id}/import`;
+  if (!req.file || storage.sniffKind(req.file.buffer) !== 'docx') { req.flash('error', 'Please choose a Word (.docx) course guide.'); return res.redirect(back); }
+  let parsed;
+  try { parsed = await importer.parseDocx(req.file.buffer); } catch { parsed = { classes: [] }; }
+  if (!parsed.classes.length) { req.flash('error', 'No classes found. Each class must start with a Heading 2 like "Class 1: Title".'); return res.redirect(back); }
+  const r = await importer.importCurriculum(c.id, parsed, { mode: req.body.mode === 'replace' ? 'replace' : 'skip', openNow: flag(req.body.open_now) });
+  await log(req, 'curriculum_import', `${req.file.originalname}: ${r.created} new, ${r.replaced} replaced, ${r.skipped} skipped`, c.id);
+  req.flash('success', `Imported ${r.created + r.replaced} classes (${r.created} new${r.replaced ? `, ${r.replaced} replaced` : ''}${r.skipped ? `, ${r.skipped} skipped because they already exist` : ''}) with ${r.assignments} assignments and ${r.quizzes} quizzes (${r.questions} questions). Set each class's date and open it when ready.`);
+  res.redirect(`/admin/courses/${c.id}`);
 });
 
 // ---------------------------------------------------------------- certificate design (per course)

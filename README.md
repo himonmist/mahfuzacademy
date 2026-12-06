@@ -35,6 +35,7 @@ Online, in-person and blended training platform for Bangladesh, built for MD Has
 - Dashboard (revenue, enrollments, payments to verify, assignments to grade, flagged attempts)
 - Courses: delivery mode, venue, schedule, dates, total hours, organizer + logo, up to 6 sponsors + logos, access days, seats, price, completion threshold %, certificate rule
 - Modules/days: open/close, release dates, ordering; materials (upload/link), quizzes (bulk import), assignments
+- Import a full curriculum from a Word (.docx) course guide: classes → modules, lesson notes, trainer-only guides, assignments and quizzes with answer keys (no dates; admin schedules)
 - Grading queue, learner progress per course, CSV export, manual enrollment, extend access, issue/revoke certificates
 - Orders (approve manual payments, refunds), coupons, eBooks, categories, users (block), reviews, site settings, activity log, email outbox
 

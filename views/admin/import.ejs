@@ -1,0 +1,29 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
+<h1 class="mt-0">Import curriculum from Word</h1>
+<div class="design-grid">
+<form class="card" method="post" enctype="multipart/form-data" action="/admin/courses/<%= c.id %>/import?_csrf=<%= encodeURIComponent(csrf) %>"><%- include('partials/csrf') %>
+  <div class="field"><label>Course guide (.docx)</label><input type="file" name="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required></div>
+  <div class="field"><label>Classes that already exist (same class number)</label>
+    <label class="check"><input type="radio" name="mode" value="skip" checked> Keep them, import only new class numbers</label>
+    <label class="check"><input type="radio" name="mode" value="replace"> Replace them (their materials, quiz and assignment are rebuilt from the document)</label>
+    <% if (days.length) { %><span class="hint">This course already has class / day numbers: <%= days.join(', ') %>.</span><% } %>
+  </div>
+  <label class="check"><input type="checkbox" name="open_now"> Open all imported classes to learners now</label>
+  <p class="xs muted">Unticked: classes stay closed with no date. Set each class's release date on the course page and open it when ready.</p>
+  <button class="btn btn-orange mt-2">Import</button>
+</form>
+<div class="card">
+  <h3 class="mt-0">How the document is read</h3>
+  <ul class="small">
+    <li><b>Heading 2 "Class 1: Title"</b> starts a class → one module (day 1, 2, 3 …). The paragraph under it becomes the module description.</li>
+    <li><b>Heading 3 sections</b> (objectives, key concepts, demos, labs, prompts) → <b>Class N lesson notes</b> for learners.</li>
+    <li><b>Session flow</b> and <b>Differentiation</b> notes → <b>Class N trainer guide</b>, visible to admins only.</li>
+    <li><b>Assignment</b> box → a required assignment (10 marks, pass 5, no due date).</li>
+    <li><b>Quiz</b>: numbered bold questions with A–D options and the answer table (Q | Answer | Why) → a required class quiz (pass 60%, 3 attempts, proctored).</li>
+    <li>Heading 1 parts without classes (e.g. "Part A - Program Design") → a trainer-only program guide in the first class.</li>
+  </ul>
+  <p class="xs muted">You can edit, add PDFs or videos, or delete anything afterwards from the course page.</p>
+</div>
+</div>
+<%- include('partials/bottom') %>
