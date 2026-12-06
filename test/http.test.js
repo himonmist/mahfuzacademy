@@ -497,6 +497,9 @@ test('admin: build a course end to end and every admin page renders', async () =
   r = await admin.req('POST', `/admin/courses/${cid}/items?_csrf=${admin.csrf}`, { body: fd });
   assert.equal(r.status, 302);
   const item = await db.one('SELECT * FROM items WHERE course_id = ?', cid);
+  r = await admin.get(`/learn/${cid}?item=i${item.id}`);
+  assert.ok(r.text.includes('<p>Hello</p>'), 'lesson HTML is rendered');
+  assert.ok(!r.text.includes('alert(1)'), 'scripts are stripped from lessons');
   r = await admin.post(`/admin/courses/${cid}/quizzes`, { title: 'Final', is_final: 'on', required: 'on', published: 'on', time_limit_min: '10', pass_pct: '50', max_attempts: '2', max_violations: '3', show_answers: 'never' });
   const qid = Number(r.location.split('/').pop());
   await admin.post(`/admin/quizzes/${qid}/questions`, { question: 'Capital of Bangladesh?', opt0: 'Chattogram', opt1: 'Dhaka', opt2: 'Khulna', correct: '1' });

@@ -29,7 +29,7 @@
         <% } else if (item.kind === 'doc' && file && file.html) { %>
           <div class="doc-view protect" id="docview"><%- file.html %></div>
         <% } else if (item.kind === 'text') { %>
-          <div class="text-lesson" style="white-space:pre-line"><%= item.body %></div>
+          <div class="text-lesson"><%- bodyHtml %></div>
         <% } else if (item.kind === 'link') { %>
           <div class="text-lesson"><p>This lesson uses an external resource:</p><a class="btn btn-teal" href="<%= item.url %>" target="_blank" rel="noopener noreferrer">Open resource ↗</a></div>
         <% } else { %><div class="text-lesson">This material is not available.</div><% } %>

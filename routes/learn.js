@@ -43,6 +43,7 @@ router.get('/learn/:cid', async (req, res) => {
       data.item = await one('SELECT * FROM items WHERE id = ?', entry.id);
       data.file = data.item.file_id ? await storage.fileMeta(data.item.file_id) : null;
       data.embed = storage.embedUrl(data.item.url);
+      data.bodyHtml = storage.lessonHtml(data.item.body);
     } else if (entry.type === 'assignment') {
       data.assignment = await one('SELECT * FROM assignments WHERE id = ?', entry.id);
       data.submission = uid ? await one('SELECT * FROM submissions WHERE assignment_id = ? AND user_id = ?', entry.id, uid) : null;

@@ -8,7 +8,7 @@
     <% } else if (item.kind === 'video' && file) { %><video src="/learn/media/<%= item.id %>" controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsinline preload="metadata"></video>
     <% } else if (file && file.kind === 'pdf') { %>
       <div class="pdf-viewer protect" id="pdf" data-src="/learn/media/<%= item.id %>" data-size="<%= file.size_bytes %>"><div class="pdf-bar"><span class="small">Page <b id="pdf-page">1</b> / <span id="pdf-pages">…</span></span><span><button type="button" class="icon-btn" id="pdf-out">−</button> <span id="pdf-zoom" class="small">100%</span> <button type="button" class="icon-btn" id="pdf-in">＋</button> <button type="button" class="icon-btn" id="pdf-fit">↔</button> <button type="button" class="icon-btn" id="pdf-full">⛶</button></span></div><div class="pdf-pages" id="pdf-scroll"><div class="pdf-loading" id="pdf-loading"><div class="spinner"></div><div class="small mt-1" id="pdf-load-text">Loading…</div></div></div></div>
-    <% } else if (item.kind === 'text') { %><div class="text-lesson" style="white-space:pre-line"><%= item.body %></div><% } %>
+    <% } else if (item.kind === 'text') { %><div class="text-lesson"><%- bodyHtml %></div><% } %>
   </div>
   <div class="card mt-3 row between"><span>Like it? Enroll to unlock the full course.</span><a class="btn btn-orange" href="/courses/<%= item.course_slug %>#buy">See course</a></div>
 </div></main>

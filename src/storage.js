@@ -169,4 +169,10 @@ async function deleteFile(id) {
   if (id) await require('./db').run('DELETE FROM files WHERE id = ?', id);
 }
 
-module.exports = { CHUNK, MAX_MB, sniffKind, sanitizeHtml, embedUrl, saveFile, fileMeta, streamFile, deleteFile };
+/** Lesson text: sanitized HTML, or plain text with line breaks. */
+function lessonHtml(body) {
+  if (!body) return '';
+  return /<[a-z][\s\S]*>/i.test(body) ? sanitizeHtml(body) : require('./util').esc(body).replace(/\n/g, '<br>');
+}
+
+module.exports = { lessonHtml, CHUNK, MAX_MB, sniffKind, sanitizeHtml, embedUrl, saveFile, fileMeta, streamFile, deleteFile };

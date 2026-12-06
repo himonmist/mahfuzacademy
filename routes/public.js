@@ -51,7 +51,7 @@ router.get('/preview/:id', async (req, res, next) => {
   const item = await one(`SELECT i.*, c.title AS course_title, c.slug AS course_slug, c.status FROM items i JOIN courses c ON c.id = i.course_id WHERE i.id = ? AND i.is_preview = 1 AND i.published = 1`, Number(req.params.id));
   if (!item || item.status !== 'published') return next();
   const file = item.file_id ? await storage.fileMeta(item.file_id) : null;
-  res.render('preview', { title: `Preview: ${item.title}`, item, file, embed: storage.embedUrl(item.url) });
+  res.render('preview', { title: `Preview: ${item.title}`, item, file, embed: storage.embedUrl(item.url), bodyHtml: storage.lessonHtml(item.body) });
 });
 
 router.get('/store', async (req, res) => {
