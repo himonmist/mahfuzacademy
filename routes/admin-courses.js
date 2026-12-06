@@ -159,7 +159,9 @@ router.get('/courses/:id', async (req, res) => {
                 (SELECT COUNT(*) FROM certificates WHERE course_id = ?) AS certs`, c.id, c.id, c.id, c.id),
     all('SELECT * FROM announcements WHERE course_id = ? ORDER BY id DESC', c.id),
   ]);
-  res.render('admin/course', { title: c.title, c, cur, stats, announcements, today: util.today() });
+  const dups = (await importer.findDuplicates(c.id)).reduce((a, g) => a + g.length - 1, 0);
+  const orphans = await importer.findOrphans(c.id);
+  res.render('admin/course', { title: c.title, c, cur, stats, announcements, today: util.today(), cleanup: { dups, orphans: orphans.quizzes.length + orphans.assignments.length } });
 });
 
 router.get('/courses/:id/edit', async (req, res) => {
@@ -253,10 +255,11 @@ router.post('/modules/:mid/move', async (req, res) => {
 router.post('/modules/:mid/delete', async (req, res) => {
   const m = await one('SELECT * FROM modules WHERE id = ?', Number(req.params.mid));
   if (!m) return res.redirect('/admin/courses');
-  const files = await all('SELECT file_id FROM items WHERE module_id = ? AND file_id IS NOT NULL', m.id);
-  await run('DELETE FROM modules WHERE id = ?', m.id);
-  for (const f of files) await storage.deleteFile(f.file_id);
-  req.flash('success', 'Module deleted.');
+  // quizzes and assignments go with the module (otherwise they would show up as loose course-level items)
+  const files = await tx((t) => importer.deleteModule(t, m.id));
+  for (const f of files) await storage.deleteFile(f);
+  await log(req, 'module_delete', m.title, m.course_id);
+  req.flash('success', 'Module deleted with its materials, quiz and assignment.');
   res.redirect(`/admin/courses/${m.course_id}`);
 });
 
@@ -603,6 +606,14 @@ router.get('/certificates/:uid.pdf', async (req, res, next) => {
 
 // ---------------------------------------------------------------- import curriculum from a Word course guide
 const docxUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1, fields: 10 } }).single('file');
+router.post('/courses/:id/dedupe', async (req, res) => {
+  const c = await loadCourse(req, res);
+  if (!c) return;
+  const r = await importer.removeDuplicates(c.id);
+  await log(req, 'curriculum_dedupe', `${r.modules} modules, ${r.quizzes} quizzes, ${r.assignments} assignments`, c.id);
+  req.flash('success', `Removed ${r.modules} duplicate class${r.modules === 1 ? '' : 'es'}${r.quizzes || r.assignments ? ` and ${r.quizzes} leftover quizzes / ${r.assignments} assignments` : ''}. One copy of each class is kept.`);
+  res.redirect(`/admin/courses/${c.id}`);
+});
 router.get('/courses/:id/import', async (req, res) => {
   const c = await loadCourse(req, res);
   if (!c) return;

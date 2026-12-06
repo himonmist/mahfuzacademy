@@ -10,6 +10,14 @@
     els.forEach(function (el) { io.observe(el); });
   } else els.forEach(function (el) { el.classList.add('in'); });
   // confirmations for destructive admin actions
+  // Forms that must not be submitted twice (long-running imports): disable the button after the first submit.
+  document.querySelectorAll('form[data-once]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      if (f.dataset.sent) { e.preventDefault(); return; }
+      f.dataset.sent = '1';
+      f.querySelectorAll('button').forEach(function (b) { b.disabled = true; if (b.dataset.busy) b.textContent = b.dataset.busy; });
+    });
+  });
   document.querySelectorAll('form[data-confirm]').forEach(function (f) {
     f.addEventListener('submit', function (e) { if (!window.confirm(f.getAttribute('data-confirm'))) e.preventDefault(); });
   });

@@ -150,6 +150,8 @@ const readMin = (html) => Math.max(5, Math.min(120, Math.round(strip(html).split
 async function importCurriculum(courseId, parsed, { mode = 'skip', openNow = false } = {}) {
   const { tx } = require('./db');
   return tx(async (t) => {
+    // One import per course at a time: a second (double-clicked / retried) import waits, then sees the first one's classes.
+    await t.run('SELECT pg_advisory_xact_lock(?)', 9283000 + Number(courseId));
     const r = { created: 0, replaced: 0, skipped: 0, quizzes: 0, questions: 0, assignments: 0 };
     const existing = await t.all('SELECT id, day_no FROM modules WHERE course_id = ? AND day_no IS NOT NULL', courseId);
     const byDay = new Map(existing.map((m) => [m.day_no, m.id]));
@@ -157,9 +159,7 @@ async function importCurriculum(courseId, parsed, { mode = 'skip', openNow = fal
       const old = byDay.get(c.no);
       if (old && mode !== 'replace') { r.skipped++; continue; }
       if (old) {
-        await t.run('DELETE FROM quizzes WHERE module_id = ?', old);
-        await t.run('DELETE FROM assignments WHERE module_id = ?', old);
-        await t.run('DELETE FROM modules WHERE id = ?', old);
+        await deleteModule(t, old);
         r.replaced++;
       } else r.created++;
       const title = `Class ${c.no}: ${c.title}`.slice(0, 200);
@@ -187,9 +187,9 @@ async function importCurriculum(courseId, parsed, { mode = 'skip', openNow = fal
       if (good.length) {
         const qid = await t.insert(`INSERT INTO quizzes (course_id, module_id, title, is_final, required, time_limit_min, pass_pct, max_attempts, max_violations, show_answers, position)
           VALUES (?,?,?,0,1,?,60,3,3,'after_submit',?)`, courseId, mid, `Class ${c.no} quiz`, Math.max(5, good.length), c.no);
-        for (const [k, q] of good.entries()) {
-          await t.insert('INSERT INTO quiz_questions (quiz_id, question, options, correct, explanation, position) VALUES (?,?,?,?,?,?)', qid, q.question.slice(0, 1000), JSON.stringify(q.options.map((o) => o.slice(0, 500))), q.correct, q.explanation || null, k);
-        }
+        // one multi-row insert per quiz (far fewer round trips to the database)
+        await t.run(`INSERT INTO quiz_questions (quiz_id, question, options, correct, explanation, position) VALUES ${good.map(() => '(?,?,?,?,?,?)').join(', ')}`,
+          ...good.flatMap((q, k) => [qid, q.question.slice(0, 1000), JSON.stringify(q.options.map((o) => o.slice(0, 500))), q.correct, q.explanation || null, k]));
         r.quizzes++;
         r.questions += good.length;
       }
@@ -198,4 +198,64 @@ async function importCurriculum(courseId, parsed, { mode = 'skip', openNow = fal
   });
 }
 
-module.exports = { parseCurriculumHtml, parseDocx, parseQuiz, importCurriculum };
+/** Deletes a module with everything in it (items cascade; quizzes and assignments are deleted explicitly). Returns file ids to remove. */
+async function deleteModule(t, moduleId) {
+  const files = await t.all('SELECT file_id FROM items WHERE module_id = ? AND file_id IS NOT NULL', moduleId);
+  await t.run('DELETE FROM quizzes WHERE module_id = ?', moduleId);
+  await t.run('DELETE FROM assignments WHERE module_id = ?', moduleId);
+  await t.run('DELETE FROM modules WHERE id = ?', moduleId);
+  return files.map((f) => f.file_id);
+}
+
+const activity = (t, moduleId) => t.one(`SELECT
+  (SELECT COUNT(*) FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id WHERE q.module_id = ?) +
+  (SELECT COUNT(*) FROM submissions s JOIN assignments x ON x.id = s.assignment_id WHERE x.module_id = ?) +
+  (SELECT COUNT(*) FROM item_progress p JOIN items i ON i.id = p.item_id WHERE i.module_id = ?) AS n`, moduleId, moduleId, moduleId).then((r) => Number(r.n));
+
+/** Modules that repeat an earlier module's class number and title. */
+async function findDuplicates(courseId, t = require('./db')) {
+  const mods = await t.all('SELECT id, title, day_no FROM modules WHERE course_id = ? ORDER BY id', courseId);
+  const groups = new Map();
+  for (const m of mods) {
+    const k = `${m.day_no ?? ''}|${m.title.trim().toLowerCase()}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(m);
+  }
+  return [...groups.values()].filter((g) => g.length > 1);
+}
+
+/** Quizzes / assignments named "Class N quiz/assignment" left without a module (from deleted modules) and never used. */
+async function findOrphans(courseId, t = require('./db')) {
+  const quizzes = await t.all(`SELECT q.id FROM quizzes q WHERE q.course_id = ? AND q.module_id IS NULL AND q.is_final = 0 AND q.title ~ '^Class [0-9]+ quiz$'
+    AND NOT EXISTS (SELECT 1 FROM quiz_attempts a WHERE a.quiz_id = q.id)`, courseId);
+  const assignments = await t.all(`SELECT x.id FROM assignments x WHERE x.course_id = ? AND x.module_id IS NULL AND x.title ~ '^Class [0-9]+ assignment$'
+    AND NOT EXISTS (SELECT 1 FROM submissions s WHERE s.assignment_id = x.id)`, courseId);
+  return { quizzes: quizzes.map((x) => x.id), assignments: assignments.map((x) => x.id) };
+}
+
+/**
+ * Keeps one module per (class number, title): the one learners have used, otherwise the first one created.
+ * Also removes unused "Class N quiz/assignment" leftovers of deleted modules.
+ */
+async function removeDuplicates(courseId) {
+  const { tx } = require('./db');
+  const files = [];
+  const r = await tx(async (t) => {
+    await t.run('SELECT pg_advisory_xact_lock(?)', 9283000 + Number(courseId));
+    let modules = 0;
+    for (const g of await findDuplicates(courseId, t)) {
+      const scored = [];
+      for (const m of g) scored.push({ m, n: await activity(t, m.id) });
+      scored.sort((a, b) => b.n - a.n || a.m.id - b.m.id);
+      for (const { m } of scored.slice(1)) { files.push(...(await deleteModule(t, m.id))); modules++; }
+    }
+    const o = await findOrphans(courseId, t);
+    for (const id of o.quizzes) await t.run('DELETE FROM quizzes WHERE id = ?', id);
+    for (const id of o.assignments) await t.run('DELETE FROM assignments WHERE id = ?', id);
+    return { modules, quizzes: o.quizzes.length, assignments: o.assignments.length };
+  });
+  for (const f of files) await storage.deleteFile(f);
+  return r;
+}
+
+module.exports = { parseCurriculumHtml, parseDocx, parseQuiz, importCurriculum, deleteModule, findDuplicates, findOrphans, removeDuplicates };

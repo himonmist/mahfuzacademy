@@ -12,6 +12,10 @@
   <div class="kpi" style="--c:var(--violet)"><b><%= stats.certs %></b><span>Certificates</span></div>
 </div>
 
+<% if (cleanup.dups || cleanup.orphans) { %>
+<div class="flash error mt-2 row between"><span>⚠️ <% if (cleanup.dups) { %><b><%= cleanup.dups %> duplicate class<%= cleanup.dups === 1 ? '' : 'es' %></b> (same class number and title)<% } %><% if (cleanup.dups && cleanup.orphans) { %> and <% } %><% if (cleanup.orphans) { %><b><%= cleanup.orphans %> leftover quiz/assignment<%= cleanup.orphans === 1 ? '' : 's' %></b> from deleted classes<% } %>.</span>
+<form method="post" action="/admin/courses/<%= c.id %>/dedupe" data-confirm="Keep one copy of each class and delete the duplicates? Copies that learners have already used are kept."><%- include('partials/csrf') %><button class="btn btn-sm btn-danger">🧹 Remove duplicates</button></form></div>
+<% } %>
 <h2 class="mt-3">Curriculum</h2>
 <p class="muted small">A module is visible to learners when it is <b>open</b> and its release date (if any) has arrived. Mark each material, quiz and assignment required or optional.</p>
 <% cur.sections.forEach((s, si) => { %>

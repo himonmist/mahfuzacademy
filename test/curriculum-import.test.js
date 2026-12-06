@@ -108,3 +108,67 @@ test('rejects non-Word files and documents without classes; learners cannot impo
   await learner.postMultipart(`/admin/courses/${cid}/import`, {}, { file: { buffer: await makeDocx(guideBlocks(1)), filename: 'g.docx', type: DOCX } });
   assert.equal((await db.one('SELECT COUNT(*) AS n FROM modules WHERE course_id = ?', cid)).n, 0);
 });
+
+test('three imports at the same time (double-click / retry) create each class once', async () => {
+  const cid = await newCourse('Concurrent Import Course');
+  const buf = await makeDocx(guideBlocks(6));
+  const results = await Promise.all([upload(cid, buf), upload(cid, buf), upload(cid, buf)]);
+  results.forEach((r) => assert.equal(r.status, 302));
+  const mods = await db.all('SELECT day_no FROM modules WHERE course_id = ? ORDER BY day_no', cid);
+  assert.deepEqual(mods.map((m) => m.day_no), [1, 2, 3, 4, 5, 6]);
+  assert.equal((await db.one('SELECT COUNT(*) AS n FROM quizzes WHERE course_id = ?', cid)).n, 6);
+});
+
+test('"Remove duplicates" keeps one copy per class (the one learners used) and clears leftovers', async () => {
+  const cid = await newCourse('Duplicated Course');
+  const parsed = importer.parseCurriculumHtml((await require('mammoth').convertToHtml({ buffer: await makeDocx(guideBlocks(4)) })).value);
+  // what happened in production: the same import committed three times
+  await importer.importCurriculum(cid, parsed);
+  for (let i = 0; i < 2; i++) {
+    const tmp = await newCourse(`Tmp ${i}`);
+    await importer.importCurriculum(tmp, parsed);
+    for (const tbl of ['modules', 'items', 'quizzes', 'assignments']) await db.run(`UPDATE ${tbl} SET course_id = ? WHERE course_id = ?`, cid, tmp);
+  }
+  // a copy of class 2 that a learner already used must survive
+  const copies = await db.all("SELECT id FROM modules WHERE course_id = ? AND day_no = 2 ORDER BY id", cid);
+  assert.equal(copies.length, 3);
+  const learner = new Client();
+  const email = `dup-${Date.now()}@test.local`;
+  await register(learner, { email });
+  const u = await db.one('SELECT id FROM users WHERE email = ?', email);
+  const used = copies[1].id;
+  const item = await db.insert("INSERT INTO items (course_id, module_id, title, kind, body) VALUES (?,?,'Used lesson','text','x')", cid, used);
+  await db.run('INSERT INTO item_progress (user_id, item_id) VALUES (?,?)', u.id, item);
+  // leftovers of a manually deleted class (quiz/assignment without module)
+  await db.run("INSERT INTO quizzes (course_id, module_id, title) VALUES (?, NULL, 'Class 9 quiz')", cid);
+  await db.run("INSERT INTO assignments (course_id, module_id, title) VALUES (?, NULL, 'Class 9 assignment')", cid);
+  await db.run("INSERT INTO quizzes (course_id, module_id, title, is_final) VALUES (?, NULL, 'Final exam', 1)", cid);
+
+  let page = await admin.get(`/admin/courses/${cid}`);
+  assert.match(page.text, /8 duplicate classes/);
+  assert.match(page.text, /2 leftover/);
+  const r = await admin.post(`/admin/courses/${cid}/dedupe`);
+  assert.match((await admin.follow(r)).text, /Removed 8 duplicate classes/);
+  const mods = await db.all('SELECT id, day_no FROM modules WHERE course_id = ? ORDER BY day_no', cid);
+  assert.deepEqual(mods.map((m) => m.day_no), [1, 2, 3, 4]);
+  assert.ok(mods.some((m) => m.id === used), 'the copy with learner progress is kept');
+  const qs = await db.all('SELECT title, module_id FROM quizzes WHERE course_id = ? ORDER BY title', cid);
+  assert.equal(qs.filter((q) => q.module_id).length, 4, 'one quiz per class');
+  assert.equal((await db.one('SELECT COUNT(*) AS n FROM assignments WHERE course_id = ?', cid)).n, 4);
+  assert.equal((await db.one("SELECT COUNT(*) AS n FROM items WHERE course_id = ? AND title LIKE 'Class % lesson notes'", cid)).n, 4);
+  assert.ok(qs.some((q) => q.title === 'Final exam'), 'course-level final exam untouched');
+  assert.ok(!qs.some((q) => q.title === 'Class 9 quiz'));
+  assert.equal((await db.one("SELECT COUNT(*) AS n FROM assignments WHERE course_id = ? AND module_id IS NULL", cid)).n, 0);
+  page = await admin.get(`/admin/courses/${cid}`);
+  assert.doesNotMatch(page.text, /duplicate class/);
+});
+
+test('deleting a module also deletes its quiz and assignment', async () => {
+  const cid = await newCourse('Delete Module Course');
+  await upload(cid, await makeDocx(guideBlocks(2)));
+  const m = await db.one('SELECT id FROM modules WHERE course_id = ? AND day_no = 1', cid);
+  await admin.post(`/admin/modules/${m.id}/delete`);
+  assert.equal((await db.one('SELECT COUNT(*) AS n FROM quizzes WHERE course_id = ?', cid)).n, 1);
+  assert.equal((await db.one('SELECT COUNT(*) AS n FROM assignments WHERE course_id = ?', cid)).n, 1);
+  assert.equal((await db.one('SELECT COUNT(*) AS n FROM quizzes WHERE course_id = ? AND module_id IS NULL', cid)).n, 0);
+});
