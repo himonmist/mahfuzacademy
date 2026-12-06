@@ -87,6 +87,6 @@ router.get('/verify/:uid', async (req, res) => {
   res.render('verify', { title: 'Verify a certificate', cert, snap: cert ? JSON.parse(cert.snapshot) : null, searched: true, uid });
 });
 
-router.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nDisallow: /admin\nDisallow: /learn\nDisallow: /me\nDisallow: /quiz\nDisallow: /read\nAllow: /\n'));
+router.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nDisallow: /learn\nDisallow: /me\nDisallow: /quiz\nDisallow: /read\nAllow: /\n'));
 
 module.exports = router;

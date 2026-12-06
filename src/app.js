@@ -164,7 +164,8 @@ app.use(require('../routes/checkout'));
 app.use(require('../routes/student'));
 app.use(require('../routes/learn'));
 app.use(require('../routes/quiz'));
-app.use('/admin', require('../routes/admin'));
+// The admin panel is not linked from the public site or robots.txt; keep it out of search engines and caches.
+app.use('/admin', (req, res, next) => { res.set({ 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'no-store' }); next(); }, require('../routes/admin'));
 
 app.use((req, res) => res.status(404).render('error', { title: 'Page not found', message: 'The page you are looking for does not exist.' }));
 // eslint-disable-next-line no-unused-vars

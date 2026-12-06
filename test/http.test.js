@@ -563,3 +563,18 @@ test('view-only material: watermark carries name, email and phone; capture attem
   r = await new Client().post('/learn/capture-event', { kind: 'x' });
   assert.equal(r.status, 204);
 });
+
+test('admin panel is not linked anywhere on the public site, not even for a logged-in admin', async () => {
+  const a = new Client();
+  await adminLogin(a);
+  const pages = ['/', '/courses', '/store', '/trainer', '/verify', '/login'];
+  for (const p of pages) {
+    const r = await a.get(p);
+    assert.equal(r.status, 200, p);
+    assert.doesNotMatch(r.text, /href="\/admin/, `${p} links to the admin panel`);
+  }
+  const robots = await new Client().get('/robots.txt');
+  assert.doesNotMatch(robots.text, /admin/i, 'robots.txt does not reveal the admin path');
+  const r = await a.get('/admin');
+  assert.match(r.headers.get('x-robots-tag') || '', /noindex/);
+});
