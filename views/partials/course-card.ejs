@@ -1,0 +1,22 @@
+<% const p = price(c); const modeLabel = { online: 'Online', physical: 'In-person', hybrid: 'Blended' }[c.delivery_mode] || 'Online'; %>
+<a class="ccard reveal" href="/courses/<%= c.slug %>">
+  <div class="thumb">
+    <img src="<%= util.img(c.thumbnail) %>" alt="" loading="lazy">
+    <span class="mode <%= c.delivery_mode %>"><%= modeLabel %></span>
+    <% if (c.category) { %><span class="cat-tag"><%= c.cat_icon %> <%= c.category %></span><% } %>
+  </div>
+  <div class="body">
+    <h3><%= c.title %></h3>
+    <% if (c.subtitle) { %><div class="small muted"><%= c.subtitle.length > 90 ? c.subtitle.slice(0, 88) + '…' : c.subtitle %></div><% } %>
+    <div class="meta">
+      <% if (c.rating) { %><span><span class="stars">★</span> <b><%= c.rating %></b> (<%= c.reviews %>)</span><% } %>
+      <span>👥 <%= c.learners || 0 %></span>
+      <% if (c.duration_text) { %><span>⏱ <%= c.duration_text %></span><% } %>
+      <% if (c.start_date && c.delivery_mode !== 'online') { %><span>📅 <%= util.fmtDate(c.start_date) %></span><% } %>
+    </div>
+    <div class="foot">
+      <span class="price <%= p === 0 ? 'free' : '' %>"><%= util.money(p) %><% if (p < c.price) { %><s><%= util.money(c.price) %></s><% } %></span>
+      <span class="pill teal"><%= c.level %></span>
+    </div>
+  </div>
+</a>

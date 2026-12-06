@@ -1,0 +1,96 @@
+<%- include('partials/head') %>
+<% const p = price(course); const modeLabel = { online: 'Online (live + self-paced)', physical: 'In-person classroom', hybrid: 'Blended: online + in-person' }[course.delivery_mode]; %>
+<section class="chero">
+  <div class="blob b2" style="opacity:.3"></div>
+  <div class="wrap">
+    <div>
+      <div class="row small"><a href="/courses" style="color:var(--lime)">Courses</a><% if (course.category) { %><span>›</span><a href="/courses?cat=<%= course.cat_slug %>" style="color:var(--lime)"><%= course.category %></a><% } %></div>
+      <h1 class="mt-1"><%= course.title %></h1>
+      <% if (course.subtitle) { %><p style="font-size:1.15rem;color:#d5e1dc"><%= course.subtitle %></p><% } %>
+      <div class="row small mt-2">
+        <% if (course.rating) { %><span><span class="stars">★★★★★</span> <b><%= course.rating %></b> (<%= course.reviews %> reviews)</span><% } %>
+        <span>👥 <%= course.learners %> learners</span>
+        <span class="pill violet"><%= modeLabel %></span>
+        <span class="pill lime"><%= course.level %></span>
+      </div>
+      <p class="small muted mt-2">Created by <a href="/trainer" style="color:var(--orange2)"><%= course.instructor_name %></a> · <%= course.language %></p>
+    </div>
+    <aside class="buybox" id="buy">
+      <div class="thumb"><% if (embed) { %><iframe src="<%= embed %>" title="Course preview" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe><% } else { %><img src="<%= util.img(course.thumbnail) %>" alt=""><% } %></div>
+      <div class="in">
+        <div class="price <%= p === 0 ? 'free' : '' %>"><%= util.money(p) %><% if (p < course.price) { %><s><%= util.money(course.price) %></s> <span class="pill pink"><%= Math.round((1 - p / course.price) * 100) %>% off</span><% } %></div>
+        <% if (state === 'active' || state === 'view_only') { %>
+          <a class="btn btn-teal btn-block mt-2" href="/learn/<%= course.id %>"><%= state === 'view_only' ? 'Open (view only)' : 'Go to course →' %></a>
+        <% } else if (state === 'pending') { %>
+          <div class="banner view mt-2">⏳ Payment under verification. Access opens once confirmed.</div>
+        <% } else if (!course.reg_open) { %>
+          <div class="banner view mt-2">Registration is closed for this batch.</div>
+        <% } else if (seats !== null && seats <= 0) { %>
+          <div class="banner view mt-2">This batch is full.</div>
+        <% } else { %>
+          <form method="post" action="/enroll/<%= course.id %>" class="mt-2"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-orange btn-block" type="submit"><%= p === 0 ? 'Enroll for free' : 'Enroll now' %></button></form>
+          <% if (seats !== null) { %><p class="small center mt-1" style="color:var(--red)">🔥 Only <%= seats %> seats left</p><% } %>
+        <% } %>
+        <% if (user) { %><form method="post" action="/wishlist/<%= course.id %>" class="mt-1"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-block btn-sm" type="submit"><%= wished ? '♥ In your wishlist' : '♡ Add to wishlist' %></button></form><% } %>
+        <ul class="facts">
+          <li>🎯 <span><%= modeLabel %></span></li>
+          <% if (course.start_date) { %><li>📅 <span><%= util.fmtRange(course.start_date, course.end_date) %></span></li><% } %>
+          <% if (course.schedule_text) { %><li>🕘 <span><%= course.schedule_text %></span></li><% } %>
+          <% if (course.venue && course.delivery_mode !== 'online') { %><li>📍 <span><%= course.venue %></span></li><% } %>
+          <% if (course.duration_text) { %><li>⏱ <span><%= course.duration_text %></span></li><% } %>
+          <li>📚 <span><%= cur.sections.length %> modules · <%= cur.flat.filter(e => e.type === 'item').length %> lessons · <%= cur.flat.filter(e => e.type === 'quiz').length %> quizzes · <%= cur.flat.filter(e => e.type === 'assignment').length %> assignments</span></li>
+          <li>🔐 <span>View-only, watermarked materials</span></li>
+          <li>⏳ <span><%= course.access_days ? course.access_days + ' days of access' + (course.after_end === 'view_only' ? ', then view-only' : '') : 'Lifetime access' %></span></li>
+          <% if (course.cert_rule !== 'none') { %><li>🎓 <span>Certificate on <%= { completion: course.completion_pct + '% completion', final_quiz: 'passing the final quiz', both: 'completion + final quiz' }[course.cert_rule] %></span></li><% } %>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</section>
+<main class="section" style="padding-top:2.5rem">
+  <div class="wrap" style="max-width:1200px">
+    <div style="max-width:760px">
+      <% const outs = util.lines(course.outcomes); if (outs.length) { %>
+      <div class="card"><h2>What you'll learn</h2><ul class="outcomes"><% outs.forEach((o) => { %><li><%= o %></li><% }) %></ul></div>
+      <% } %>
+      <% if (announcements.length) { %><div class="card mt-3" style="border-left:5px solid var(--orange)"><h3>📣 Announcements</h3><% announcements.forEach((a) => { %><p><b><%= a.title %></b> <span class="xs muted"><%= util.fmtDate(a.created_at) %></span><br><%= a.body %></p><% }) %></div><% } %>
+      <h2 class="mt-4">Course content</h2>
+      <p class="muted small"><%= cur.sections.length %> modules. Content opens day by day as the trainer releases each module.</p>
+      <div class="acc">
+        <% cur.sections.forEach((s, i) => { %>
+        <details <%= i === 0 ? 'open' : '' %>>
+          <summary><span><% if (s.day_no) { %><span class="daytag">DAY <%= s.day_no %></span><% } %><%= s.title %></span><span class="small muted"><%= s.entries.length %> items</span></summary>
+          <div class="rows">
+            <% if (s.description) { %><p class="small muted"><%= s.description %></p><% } %>
+            <% s.entries.forEach((e) => { %>
+              <div class="r"><span><%= e.type === 'quiz' ? '📝' : e.type === 'assignment' ? '📌' : { video: '🎬', embed: '🎬', pdf: '📄', doc: '📃', text: '📖', link: '🔗' }[e.kind] %></span>
+                <span class="grow"><%= e.title %><% if (e.type === 'quiz') { %> <span class="pill <%= e.isFinal ? 'pink' : 'teal' %>"><%= e.isFinal ? 'Final quiz' : 'Quiz' %></span><% } %><% if (!e.required) { %> <span class="pill">optional</span><% } %></span>
+                <% if (e.type === 'item' && e.preview) { %><a class="pill lime" href="/preview/<%= e.id %>">Preview</a><% } %>
+                <% if (e.duration) { %><span class="xs muted"><%= e.duration %> min</span><% } %>
+              </div>
+            <% }) %>
+          </div>
+        </details>
+        <% }) %>
+        <% if (!cur.sections.length) { %><div class="rows"><p class="muted">The curriculum will be published soon.</p></div><% } %>
+      </div>
+      <% if (course.requirements) { %><h2 class="mt-4">Requirements</h2><ul><% util.lines(course.requirements).forEach((r) => { %><li><%= r %></li><% }) %></ul><% } %>
+      <% if (course.description) { %><h2 class="mt-4">Description</h2><div style="white-space:pre-line"><%= course.description %></div><% } %>
+      <% if (course.audience) { %><h2 class="mt-4">Who this course is for</h2><ul><% util.lines(course.audience).forEach((r) => { %><li><%= r %></li><% }) %></ul><% } %>
+      <% if (books.length) { %><h2 class="mt-4">Companion materials</h2><div class="grid g2"><% books.forEach((b) => { %><a class="card row" href="/store/<%= b.slug %>" style="color:var(--ink)"><span style="font-size:2rem">📘</span><span class="grow"><b><%= b.title %></b><br><span class="price small"><%= util.money(price(b)) %></span></span></a><% }) %></div><% } %>
+      <h2 class="mt-4" id="reviews">Reviews</h2>
+      <% if (state === 'active' || state === 'view_only') { %>
+      <form class="card" method="post" action="/courses/<%= course.id %>/review">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="row"><label for="rating"><b>Your rating</b></label><select id="rating" name="rating" style="max-width:160px"><% [5,4,3,2,1].forEach((n) => { %><option value="<%= n %>" <%= myReview && myReview.rating === n ? 'selected' : '' %>><%= '★'.repeat(n) %></option><% }) %></select></div>
+        <textarea class="mt-1" name="comment" maxlength="1500" placeholder="What did you like? What could be better?"><%= myReview ? myReview.comment : '' %></textarea>
+        <button class="btn btn-teal mt-1" type="submit"><%= myReview ? 'Update review' : 'Post review' %></button>
+      </form>
+      <% } %>
+      <% reviews.forEach((r) => { %><div class="quote mt-2"><div class="row between"><b><%= r.name %></b><span class="stars"><%= '★'.repeat(r.rating) %><span style="color:#ddd"><%= '★'.repeat(5 - r.rating) %></span></span></div><p class="mb-0"><%= r.comment %></p></div><% }) %>
+      <% if (!reviews.length) { %><p class="muted">No reviews yet.</p><% } %>
+    </div>
+    <% if (related.length) { %><h2 class="mt-4">Learners also take</h2><div class="cards"><% related.forEach((c) => { %><a class="ccard" href="/courses/<%= c.slug %>"><div class="thumb"><img src="<%= util.img(c.thumbnail) %>" alt="" loading="lazy"></div><div class="body"><h3><%= c.title %></h3><span class="price"><%= util.money(price(c)) %></span></div></a><% }) %></div><% } %>
+  </div>
+</main>
+<%- include('partials/foot') %>

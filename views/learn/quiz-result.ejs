@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<main class="section" style="padding-top:2rem"><div class="wrap" style="max-width:860px">
+  <p class="small"><a href="/learn/<%= course.id %>?item=q<%= quiz.id %>">← Back to course</a></p>
+  <div class="card center" style="border-top:8px solid <%= a.status === 'voided' ? 'var(--muted)' : a.passed ? 'var(--green)' : 'var(--orange)' %>">
+    <div class="mono muted"><%= quiz.title %></div>
+    <% if (a.status === 'voided') { %><h1 style="font-size:3rem">Attempt voided</h1><p class="muted">This attempt was voided by the trainer.</p>
+    <% } else { %>
+    <div style="font:400 5rem/1 var(--serif);color:<%= a.passed ? 'var(--green)' : 'var(--orange)' %>"><%= a.pct %>%</div>
+    <h2><%= a.passed ? '🎉 Passed!' : 'Not passed yet' %></h2>
+    <p><%= a.score %> / <%= a.total %> points · pass mark <%= quiz.pass_pct %>%</p>
+    <% if (a.end_reason === 'integrity_violations') { %><div class="banner view">⚠️ This quiz was submitted automatically after <%= a.violations %> integrity events.</div><% } %>
+    <% if (a.end_reason === 'time_up') { %><div class="banner view">⏰ Time ran out; your saved answers were submitted.</div><% } %>
+    <% if (cert) { %><p class="mt-2">🎓 Your certificate is ready! <a class="btn btn-sm btn-orange" href="/me/certificates">Get certificate</a></p><% } %>
+    <% if (!a.passed && attemptsLeft) { %><p class="small muted">You have <%= attemptsLeft %> attempt<%= attemptsLeft === 1 ? '' : 's' %> left. Revise the module, then try again.</p><% } %>
+    <% } %>
+  </div>
+  <% if (events.length) { %><div class="card mt-3"><h3>Integrity events recorded (<%= events.length %>)</h3><ul class="small"><% events.forEach((e) => { %><li><%= util.fmtDateTime(e.created_at) %> — <%= VIOLATIONS[e.kind] || e.kind %></li><% }) %></ul></div><% } %>
+  <% if (review) { %>
+    <h2 class="mt-4">Answer review</h2>
+    <% review.forEach((q, i) => { %>
+      <div class="card mt-2"><b><%= i + 1 %>. <%= q.text %></b> <%= q.ok ? '✅' : '❌' %>
+        <% q.options.forEach((o, k) => { %><div class="review-opt <%= k === q.correct ? 'correct' : k === q.chosen ? 'wrong' : '' %>"><%= o %><%= k === q.chosen ? ' ← your answer' : '' %></div><% }) %>
+        <% if (q.explanation) { %><p class="small muted mt-1">💡 <%= q.explanation %></p><% } %>
+      </div>
+    <% }) %>
+  <% } else if (a.status !== 'voided') { %><p class="muted mt-3 center">Correct answers are not shown for this quiz.</p><% } %>
+</div></main>
+<%- include('../partials/foot') %>

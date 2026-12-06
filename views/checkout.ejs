@@ -1,0 +1,38 @@
+<%- include('partials/head') %>
+<main class="section"><div class="wrap" style="max-width:980px">
+  <span class="kicker">Secure checkout</span>
+  <h1 style="font-size:2.8rem">Complete your <em class="hl">enrollment</em></h1>
+  <div class="grid g2 mt-2" style="grid-template-columns:1.2fr .8fr;align-items:start">
+    <form class="card" method="post" action="/checkout/<%= o.tran_id %>/pay">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h3>Payment method</h3>
+      <% if (o.amount === 0) { %>
+        <p>Your coupon covers the full price. 🎉</p><button class="btn btn-orange btn-block" type="submit">Complete for free</button>
+      <% } else { %>
+      <label class="opt" style="border-color:var(--line)"><input type="radio" name="method" value="sslcommerz" checked> <span><b>Pay online</b> — bKash, Nagad, Rocket, Upay, Visa/Mastercard, internet banking<br><span class="xs muted">Secured by SSLCommerz<%= !sslcz && mock ? ' (test mode: payment simulator)' : '' %></span></span></label>
+      <% if (site.bkash_number) { %><label class="opt" style="border-color:var(--line)"><input type="radio" name="method" value="bkash"> <span><b>bKash Send Money</b> (manual) to <%= site.bkash_number %></span></label><% } %>
+      <% if (site.nagad_number) { %><label class="opt" style="border-color:var(--line)"><input type="radio" name="method" value="nagad"> <span><b>Nagad Send Money</b> (manual) to <%= site.nagad_number %></span></label><% } %>
+      <div id="pm-sslcommerz" class="mt-2"><button class="btn btn-orange btn-block" type="submit">Pay <%= util.money(o.amount) %> securely →</button></div>
+      <% ['bkash', 'nagad'].forEach((m) => { %>
+      <div id="pm-<%= m %>" class="hide mt-2">
+        <ol class="small"><li>Open your <%= m === 'bkash' ? 'bKash' : 'Nagad' %> app → <b>Send Money</b>.</li><li>Send <b><%= util.money(o.amount) %></b> to <b><%= m === 'bkash' ? site.bkash_number : site.nagad_number %></b>. Reference: <b><%= o.tran_id.slice(-8) %></b></li><li>Enter the Transaction ID below. We verify and unlock access, usually within a few hours.</li></ol>
+        <% if (site.payment_note) { %><p class="small muted"><%= site.payment_note %></p><% } %>
+        <div class="field"><label>Transaction ID (TrxID)</label><input type="text" name="trx" maxlength="20" placeholder="e.g. 9JK7LM2P4Q"></div>
+        <div class="field"><label>Your <%= m === 'bkash' ? 'bKash' : 'Nagad' %> number</label><input type="tel" name="sender" maxlength="14" placeholder="01XXXXXXXXX"></div>
+        <button class="btn btn-teal btn-block" type="submit">Submit for verification</button>
+      </div>
+      <% }) %>
+      <% } %>
+      <p class="xs muted mt-2">🔒 We never see or store your card or wallet PIN.</p>
+    </form>
+    <div class="card">
+      <h3>Order summary</h3>
+      <p><b><%= o.title %></b><br><span class="xs muted"><%= o.item_type === 'course' ? 'Course enrollment' : 'eBook / material' %> · Order <%= o.tran_id %></span></p>
+      <table class="t"><tr><td>Price</td><td style="text-align:right"><%= util.money(o.list_price) %></td></tr>
+      <% if (o.discount) { %><tr><td>Coupon <%= coupon ? coupon.code : '' %></td><td style="text-align:right;color:var(--green)">−<%= util.money(o.discount) %></td></tr><% } %>
+      <tr><td><b>Total</b></td><td style="text-align:right"><b class="price"><%= util.money(o.amount, { freeLabel: '৳0' }) %></b></td></tr></table>
+      <form class="row mt-2" method="post" action="/checkout/<%= o.tran_id %>/coupon" style="gap:.5rem"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="text" name="code" placeholder="Coupon code" maxlength="30" style="flex:1" aria-label="Coupon code"><button class="btn btn-sm btn-ghost" type="submit">Apply</button></form>
+    </div>
+  </div>
+</div></main>
+<%- include('partials/foot') %>

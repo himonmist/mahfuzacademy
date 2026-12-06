@@ -1,0 +1,46 @@
+<%- include('../partials/head') %>
+<section class="dash-hero" style="background:linear-gradient(120deg,var(--teal),var(--sky))">
+  <div class="wrap">
+    <p class="small"><a href="/me" style="color:var(--lime)">← My learning</a></p>
+    <h1><%= course.title %></h1>
+    <div class="grid g4 mt-2">
+      <div class="statbox"><b><%= t.cur.progress.pct %>%</b>course progress</div>
+      <div class="statbox"><b><%= t.quizAvg === null ? '—' : t.quizAvg + '%' %></b>quiz average (best)</div>
+      <div class="statbox"><b><%= t.assignAvg === null ? '—' : t.assignAvg + '%' %></b>assignment average</div>
+      <div class="statbox"><b><%= t.ev.emoji %> <%= t.ev.score %></b><%= t.ev.band %></div>
+    </div>
+  </div>
+</section>
+<main class="section" style="padding-top:1.5rem"><div class="wrap">
+  <div class="grid g2" style="grid-template-columns:1.2fr .8fr;align-items:start">
+    <div class="card">
+      <h2>Progress by module</h2>
+      <% t.modules.forEach((m) => { const pct = m.total ? Math.round(m.done / m.total * 100) : 0; %>
+        <div class="mt-2"><div class="row between small"><span><% if (m.day) { %><span class="daytag">DAY <%= m.day %></span><% } %><b><%= m.title %></b> <%= m.open ? '' : '🔒' %></span><span><%= m.done %>/<%= m.total %></span></div><div class="bar mt-1"><i style="width:<%= pct %>%"></i></div></div>
+      <% }) %>
+      <h2 class="mt-4">Quizzes & assignments</h2>
+      <table class="t"><tr><th>Item</th><th>Result</th><th>Status</th></tr>
+        <% t.cur.flat.filter(e => e.type !== 'item').forEach((e) => { %>
+        <tr><td><%= e.type === 'quiz' ? '📝' : '📌' %> <a href="/learn/<%= course.id %>?item=<%= e.key %>"><%= e.title %></a><%= e.required ? '' : ' (optional)' %></td>
+          <td><%= e.type === 'quiz' ? (e.best === null ? '—' : 'best ' + e.best + '% (pass ' + e.passPct + '%)') : (e.submission ? (e.submission.status === 'graded' ? e.submission.marks + '/' + e.maxMarks : e.submission.status) : '—') %></td>
+          <td><%= e.done ? '✅' : e.locked ? '🔒' : '⏳' %></td></tr>
+        <% }) %>
+      </table>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Your next plan</h2>
+        <% t.recs.forEach((r) => { %><div class="rec"><span class="i"><%= r.icon %></span><div><b><a href="<%= r.href %>"><%= r.title %></a></b><div class="small muted"><%= r.text %></div></div></div><% }) %>
+        <% if (!t.recs.length) { %><p class="muted">You're all caught up. 🎉</p><% } %>
+      </div>
+      <div class="card mt-3">
+        <h3>Certificate</h3>
+        <% if (cert && cert.status === 'active') { %><p>🎓 Earned! ID <b><%= cert.uid %></b></p><a class="btn btn-orange btn-sm" href="/me/certificates/<%= cert.uid %>.pdf">Download PDF</a>
+        <% } else if (course.cert_rule === 'none') { %><p class="muted">This course has no certificate.</p>
+        <% } else { %><p class="small">Earn it by <%= { completion: 'completing ' + course.completion_pct + '% of the course', final_quiz: 'passing the final quiz', both: 'completing ' + course.completion_pct + '% and passing the final quiz' }[course.cert_rule] %>.</p><div class="bar"><i style="width:<%= Math.min(100, Math.round(t.cur.progress.pct / course.completion_pct * 100)) %>%"></i></div><% } %>
+      </div>
+      <% if (state === 'view_only') { %><div class="banner view mt-3">Your access period ended on <%= util.fmtDate(e.expires_at) %>. Materials stay available in view-only mode.</div><% } %>
+    </div>
+  </div>
+</div></main>
+<%- include('../partials/foot') %>

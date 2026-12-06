@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<main class="section" style="padding-top:2rem"><div class="wrap">
+  <h1 style="font-size:2.6rem">My certificates</h1><%- include('nav') %>
+  <div class="grid g3 mt-3">
+    <% list.forEach((c) => { %><div class="card" style="border-top:6px solid var(--lime)"><div style="font-size:2.4rem">🎓</div><h3><%= c.title %></h3><p class="small muted"><%= c.uid %> · <%= util.fmtDate(c.issued_at) %></p>
+      <% if (c.status === 'active') { %><div class="row"><a class="btn btn-sm btn-orange" href="/me/certificates/<%= c.uid %>.pdf">Download PDF</a><a class="btn btn-sm btn-ghost" href="/verify/<%= c.uid %>">Verify link</a></div><% } else { %><span class="pill red">Revoked</span><% } %></div><% }) %>
+  </div>
+  <% if (!list.length) { %><div class="card mt-3 center"><p class="muted">Complete a course to earn your first certificate.</p></div><% } %>
+</div></main>
+<%- include('../partials/foot') %>

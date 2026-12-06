@@ -1,0 +1,163 @@
+'use strict';
+const path = require('node:path');
+const crypto = require('node:crypto');
+const express = require('express');
+const cookieSession = require('cookie-session');
+const bcrypt = require('bcryptjs');
+const { one, run, ready } = require('./db');
+const util = require('./util');
+const pricing = require('./pricing');
+
+const app = express();
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, '..', 'views'));
+app.set('trust proxy', /^\d+$/.test(process.env.TRUST_PROXY || '') ? Number(process.env.TRUST_PROXY) : 1);
+app.disable('x-powered-by');
+
+const PROD = process.env.NODE_ENV === 'production';
+if (PROD && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
+  console.warn('WARNING: SESSION_SECRET must be set to a random string of 32+ characters in production.');
+}
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+// ---- first admin -------------------------------------------------------------------------------
+let bootPromise = null;
+async function boot() {
+  await ready();
+  const n = (await one('SELECT COUNT(*) AS n FROM admins')).n;
+  if (n > 0) return;
+  const email = (process.env.ADMIN_EMAIL || 'admin@mahfuzacademy.site').toLowerCase();
+  const generated = !process.env.ADMIN_PASSWORD;
+  const password = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
+  await run('INSERT INTO admins (name, email, password_hash) VALUES (?,?,?) ON CONFLICT (email) DO NOTHING', process.env.ADMIN_NAME || 'MD Hasan Mahfuz', email, bcrypt.hashSync(password, 11));
+  console.log(`Admin account created: ${email}${generated ? `  password: ${password}  (change it in Admin → Settings)` : ''}`);
+}
+
+// ---- security headers ----------------------------------------------------------------------------
+app.use((req, res, next) => {
+  const nonce = crypto.randomBytes(16).toString('base64');
+  res.locals.nonce = nonce;
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https://www.hasanmahfuz.site https://i.ytimg.com",
+    "media-src 'self' blob:",
+    "connect-src 'self'",
+    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://iframe.mediadelivery.net",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self' https://sandbox.sslcommerz.com https://securepay.sslcommerz.com",
+    "frame-ancestors 'none'",
+  ].join('; '));
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), display-capture=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  if (process.env.COOKIE_SECURE === 'true') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  next();
+});
+app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: PROD ? '7d' : 0 }));
+app.use(express.urlencoded({ extended: false, limit: '300kb', parameterLimit: 2000 }));
+app.use(express.json({ limit: '50kb' }));
+app.use(cookieSession({
+  name: 'ma_session',
+  keys: [SESSION_SECRET],
+  maxAge: 14 * 24 * 60 * 60 * 1000,
+  sameSite: 'lax',
+  httpOnly: true,
+  secure: process.env.COOKIE_SECURE === 'true',
+}));
+app.use((req, res, next) => {
+  if (process.env.COOKIE_SECURE === 'true' && !req.secure && req.sessionOptions) req.sessionOptions.secure = false;
+  next();
+});
+
+app.get('/healthz', async (req, res) => {
+  try {
+    if (!bootPromise) bootPromise = boot().catch((e) => { bootPromise = null; throw e; });
+    await bootPromise;
+    await one('SELECT 1 AS ok');
+    res.set('Cache-Control', 'no-store').json({ ok: true, db: 'up' });
+  } catch {
+    res.status(503).json({ ok: false, db: 'down' });
+  }
+});
+
+app.use(async (req, res, next) => {
+  try {
+    if (!bootPromise) bootPromise = boot().catch((e) => { bootPromise = null; throw e; });
+    await bootPromise;
+    next();
+  } catch (e) { next(e); }
+});
+
+// ---- session, CSRF, flash, locals ---------------------------------------------------------------
+let settingsCache = { at: 0, v: {} };
+async function siteSettings() {
+  if (Date.now() - settingsCache.at < 30000) return settingsCache.v;
+  const rows = await require('./db').all('SELECT key, value FROM settings');
+  settingsCache = { at: Date.now(), v: Object.fromEntries(rows.map((r) => [r.key, r.value])) };
+  return settingsCache.v;
+}
+app.locals.clearSettings = () => { settingsCache.at = 0; };
+
+app.use(async (req, res, next) => {
+  if (!req.session.csrf) req.session.csrf = util.randomToken(16);
+  if (!req.session.sk) req.session.sk = util.randomToken(12);
+  res.locals.csrf = req.session.csrf;
+  res.locals.flash = req.session.flash || null;
+  req.session.flash = null;
+  req.flash = (type, msg) => { req.session.flash = { type, msg }; };
+  const u = req.session.uid ? await one("SELECT id, name, email, phone, password_hash, status FROM users WHERE id = ?", req.session.uid) : null;
+  const a = req.session.aid ? await one('SELECT id, name, email, password_hash FROM admins WHERE id = ?', req.session.aid) : null;
+  res.locals.user = u && u.status === 'active' && req.session.uv === util.passwordVersion(u.password_hash) ? { id: u.id, name: u.name, email: u.email, phone: u.phone } : null;
+  res.locals.admin = a && req.session.av === util.passwordVersion(a.password_hash) ? { id: a.id, name: a.name, email: a.email } : null;
+  if (req.session.uid && !res.locals.user) req.session.uid = null;
+  if (req.session.aid && !res.locals.admin) req.session.aid = null;
+  res.locals.path = req.path;
+  res.locals.util = util;
+  res.locals.price = pricing.effectivePrice;
+  res.locals.site = await siteSettings();
+  res.locals.title = 'MahfuzAcademy';
+  res.locals.metaDesc = 'MahfuzAcademy – online, in-person and blended training in AI, software architecture, agile and leadership by MD Hasan Mahfuz, Bangladesh.';
+  next();
+});
+
+// Gateway callbacks are cross-site POSTs (no session cookie, no CSRF token); they are verified server-side.
+const CSRF_EXEMPT = /^\/pay\/sslcommerz\/(success|fail|cancel|ipn)$/;
+app.use((req, res, next) => {
+  if (req.method !== 'POST' || CSRF_EXEMPT.test(req.path)) return next();
+  const multipart = /^multipart\/form-data/i.test(req.get('content-type') || '');
+  const token = (req.body && req.body._csrf) || req.get('x-csrf-token') || (multipart ? req.query._csrf : undefined);
+  const ok = typeof token === 'string' && token.length === req.session.csrf.length && crypto.timingSafeEqual(Buffer.from(token), Buffer.from(req.session.csrf));
+  if (!ok) {
+    if (req.accepts(['html', 'json']) === 'json' || req.xhr) return res.status(403).json({ error: 'csrf' });
+    return res.status(403).render('error', { title: 'Session expired', message: 'Your session expired or the form was out of date. Please go back, refresh the page and try again.' });
+  }
+  next();
+});
+
+app.use(require('../routes/public'));
+app.use(require('../routes/account'));
+app.use(require('../routes/checkout'));
+app.use(require('../routes/student'));
+app.use(require('../routes/learn'));
+app.use(require('../routes/quiz'));
+app.use('/admin', require('../routes/admin'));
+
+app.use((req, res) => res.status(404).render('error', { title: 'Page not found', message: 'The page you are looking for does not exist.' }));
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err && (err.code === 'LIMIT_FILE_SIZE' || err.name === 'MulterError')) {
+    return res.status(413).render('error', { title: 'Upload rejected', message: `The file is too large or invalid (max ${require('./storage').MAX_MB} MB).` });
+  }
+  if (err && err.type === 'entity.too.large') return res.status(413).render('error', { title: 'Too large', message: 'The submitted form is too large.' });
+  console.error(err);
+  res.status(500).render('error', { title: 'Something went wrong', message: 'An unexpected error occurred. Please try again.' });
+});
+
+module.exports = app;

@@ -1,0 +1,17 @@
+<%- include('partials/head', { bodyClass: 'protected' }) %>
+<main class="section" style="padding-top:2rem"><div class="wrap" style="max-width:960px">
+  <p class="small"><a href="/courses/<%= item.course_slug %>">← <%= item.course_title %></a></p>
+  <span class="pill lime">Free preview</span>
+  <h1 style="font-size:2.4rem" class="mt-1"><%= item.title %></h1>
+  <div class="stage protect mt-2" id="stage" data-wm="Preview · MahfuzAcademy">
+    <% if (embed) { %><iframe src="<%= embed %>" title="<%= item.title %>" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <% } else if (item.kind === 'video' && file) { %><video src="/learn/media/<%= item.id %>" controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsinline preload="metadata"></video>
+    <% } else if (file && file.kind === 'pdf') { %>
+      <div class="pdf-viewer protect" id="pdf" data-src="/learn/media/<%= item.id %>" data-size="<%= file.size_bytes %>"><div class="pdf-bar"><span class="small">Page <b id="pdf-page">1</b> / <span id="pdf-pages">…</span></span><span><button type="button" class="icon-btn" id="pdf-out">−</button> <span id="pdf-zoom" class="small">100%</span> <button type="button" class="icon-btn" id="pdf-in">＋</button> <button type="button" class="icon-btn" id="pdf-fit">↔</button> <button type="button" class="icon-btn" id="pdf-full">⛶</button></span></div><div class="pdf-pages" id="pdf-scroll"><div class="pdf-loading" id="pdf-loading"><div class="spinner"></div><div class="small mt-1" id="pdf-load-text">Loading…</div></div></div></div>
+    <% } else if (item.kind === 'text') { %><div class="text-lesson" style="white-space:pre-line"><%= item.body %></div><% } %>
+  </div>
+  <div class="card mt-3 row between"><span>Like it? Enroll to unlock the full course.</span><a class="btn btn-orange" href="/courses/<%= item.course_slug %>#buy">See course</a></div>
+</div></main>
+<script src="/js/learn.js?v=1" nonce="<%= nonce %>"></script>
+<% if (file && file.kind === 'pdf' && !embed) { %><script type="module" src="/js/pdf-viewer.js?v=1" nonce="<%= nonce %>"></script><% } %>
+<%- include('partials/foot') %>

@@ -1,0 +1,3 @@
+<div class="cats mt-2">
+  <% [['/me','📚 My courses'],['/me/certificates','🎓 Certificates'],['/me/library','📘 Library'],['/me/wishlist','♡ Wishlist'],['/me/orders','🧾 Orders'],['/me/profile','⚙️ Profile']].forEach(([h, l]) => { %><a class="cat <%= path === h ? 'on' : '' %>" style="--c:var(--ink)" href="<%= h %>"><%= l %></a><% }) %>
+</div>

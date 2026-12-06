@@ -1,0 +1,28 @@
+<%- include('partials/head') %>
+<section class="dash-hero" style="background:var(--sunset)">
+  <div class="wrap">
+    <span class="kicker" style="color:#fff">Catalogue</span>
+    <h1>Find your next <em class="lime">skill</em></h1>
+    <form class="row mt-2" method="get" action="/courses" style="gap:.6rem">
+      <input type="search" name="q" value="<%= f.q %>" placeholder="Search…" style="max-width:320px" aria-label="Search">
+      <select name="mode" aria-label="Delivery mode" style="max-width:170px"><option value="">Any format</option><% [['online','Online'],['physical','In-person'],['hybrid','Blended']].forEach(([v,l]) => { %><option value="<%= v %>" <%= f.mode === v ? 'selected' : '' %>><%= l %></option><% }) %></select>
+      <select name="price" aria-label="Price" style="max-width:140px"><option value="">Any price</option><option value="free" <%= f.price === 'free' ? 'selected' : '' %>>Free</option><option value="paid" <%= f.price === 'paid' ? 'selected' : '' %>>Paid</option></select>
+      <select name="level" aria-label="Level" style="max-width:160px"><option value="">Any level</option><% ['Beginner','Intermediate','Advanced','All levels'].forEach((l) => { %><option <%= f.level === l ? 'selected' : '' %>><%= l %></option><% }) %></select>
+      <select name="sort" aria-label="Sort" style="max-width:170px"><% [['','Recommended'],['popular','Most popular'],['rating','Highest rated'],['new','Newest'],['price_low','Price: low → high'],['price_high','Price: high → low']].forEach(([v,l]) => { %><option value="<%= v %>" <%= f.sort === v ? 'selected' : '' %>><%= l %></option><% }) %></select>
+      <% if (f.cat) { %><input type="hidden" name="cat" value="<%= f.cat %>"><% } %>
+      <button class="btn btn-lime" type="submit">Filter</button>
+    </form>
+  </div>
+</section>
+<main class="section" style="padding-top:2rem">
+  <div class="wrap">
+    <div class="cats">
+      <a class="cat <%= !f.cat ? 'on' : '' %>" href="/courses">All</a>
+      <% cats.forEach((c) => { %><a class="cat <%= f.cat === c.slug ? 'on' : '' %>" style="--c:<%= c.color %>" href="/courses?cat=<%= c.slug %>"><%= c.icon %> <%= c.name %> <small><%= c.n %></small></a><% }) %>
+    </div>
+    <p class="muted mt-2"><%= courses.length %> course<%= courses.length === 1 ? '' : 's' %> found</p>
+    <div class="cards"><% courses.forEach((c) => { %><%- include('partials/course-card', { c }) %><% }) %></div>
+    <% if (!courses.length) { %><div class="card center mt-2"><p>No courses match your filters.</p><a class="btn btn-orange" href="/courses">Clear filters</a></div><% } %>
+  </div>
+</main>
+<%- include('partials/foot') %>

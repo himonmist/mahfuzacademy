@@ -1,0 +1,140 @@
+<%- include('partials/head') %>
+<section class="hero">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="wrap">
+    <div>
+      <span class="kicker" style="color:var(--lime)">Bangladesh's practical AI & tech academy</span>
+      <h1><%- site.hero_title ? util.esc(site.hero_title) : 'Learn <em class="hl">AI</em> that works<br>at your <em class="lime">desk</em> tomorrow.' %></h1>
+      <p class="lead"><%= site.hero_subtitle || 'Hands-on programs by MD Hasan Mahfuz — CTO, JICA-certified trainer and AI consultant with 18+ years of experience. Online, in-person or blended: learn by doing, with daily assignments, proctored quizzes and verifiable certificates.' %></p>
+      <div class="hero-cta">
+        <a class="btn btn-orange" href="/courses">Explore courses →</a>
+        <a class="btn btn-light" href="/courses?price=free">Start free</a>
+      </div>
+      <div class="hero-stats">
+        <div><b>1000+</b><span>professionals trained</span></div>
+        <div><b>19+</b><span>years in tech</span></div>
+        <div><b>25+</b><span>startups mentored</span></div>
+        <div><b><%= stats.courses %></b><span>live programs</span></div>
+      </div>
+    </div>
+    <div class="portrait">
+      <div class="arch"><img src="/img/trainer.jpg" alt="MD Hasan Mahfuz, lead trainer"></div>
+      <svg class="spin-badge" viewBox="0 0 132 132" aria-hidden="true"><defs><path id="circ" d="M66,66 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"/></defs><circle cx="66" cy="66" r="64" fill="#E8732A" opacity=".18"/><text><textPath href="#circ">learn · build · lead · with ai · </textPath></text></svg>
+      <div class="spin-core"><span>🚀</span></div>
+      <div class="float-card"><b>🎓 Certified</b>JICA TOT · PRINCE2 · CSM · ITIL v4</div>
+    </div>
+  </div>
+</section>
+<div class="marquee" aria-label="Organisations trained"><div class="track">
+  <% const orgs = ['NAPD · Govt. of Bangladesh','Asian Development Bank','JICA · BCC · BASIS','Dhaka Medical College','Bangladesh Medical University','Renata PLC','Popular Pharma','Opsonin Pharma','ISACA Dhaka Chapter','BLAST','NASA Space Apps','World Bank · BHTPA','Bangladesh Endocrine Society','Chittagong Eye Infirmary']; %>
+  <% for (let k = 0; k < 2; k++) orgs.forEach((o) => { %><span><%= o %></span><% }) %>
+</div></div>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="kicker">Find your path</span><h2>Pick a <em class="hl">topic</em>, start today</h2></div>
+      <a class="btn btn-ghost" href="/courses">All courses</a>
+    </div>
+    <div class="cats">
+      <% cats.forEach((c) => { %><a class="cat" style="--c:<%= c.color %>" href="/courses?cat=<%= c.slug %>"><%= c.icon %> <%= c.name %> <small><%= c.n %></small></a><% }) %>
+    </div>
+    <div class="cards mt-3">
+      <% featured.forEach((c) => { %><%- include('partials/course-card', { c }) %><% }) %>
+    </div>
+    <% if (!featured.length) { %><p class="muted">New courses are coming soon.</p><% } %>
+  </div>
+</section>
+
+<section class="section band-sunset">
+  <div class="wrap">
+    <div class="section-head"><div><span class="kicker" style="color:#fff">How MahfuzAcademy works</span><h2 style="color:#fff">Learning that <em class="lime">sticks</em></h2></div><p>Every program mixes short lessons with real practice. Content opens day by day, so you learn at the pace of the batch.</p></div>
+    <div class="grid g4">
+      <div class="tile"><div class="step-num">01</div><h3>Register & enroll</h3><p class="small">Sign up with your name and email. Join free courses instantly or pay securely with bKash, Nagad, Rocket or card.</p></div>
+      <div class="tile"><div class="step-num">02</div><h3>Learn day by day</h3><p class="small">Videos, PDFs, documents and live/in-person sessions unlock as the trainer opens each day's module.</p></div>
+      <div class="tile"><div class="step-num">03</div><h3>Practice & prove it</h3><p class="small">Daily assignments marked by the trainer and proctored quizzes with anti-cheating protection.</p></div>
+      <div class="tile"><div class="step-num">04</div><h3>Get certified</h3><p class="small">Pass the final quiz or complete the course to earn a QR-verifiable certificate.</p></div>
+    </div>
+  </div>
+</section>
+
+<% if (upcoming.length) { %>
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><div><span class="kicker">In-person & blended batches</span><h2>Upcoming <em class="hl">classroom</em> sessions</h2></div></div>
+    <div class="grid g4">
+      <% upcoming.forEach((u) => { %>
+      <a class="tile reveal" href="/courses/<%= u.slug %>" style="color:var(--ink)">
+        <div class="ico" style="--c:<%= u.delivery_mode === 'hybrid' ? 'var(--violet)' : 'var(--orange)' %>">📍</div>
+        <div class="mono muted"><%= util.fmtDate(u.start_date) %></div>
+        <h3 class="mt-1"><%= u.title %></h3>
+        <div class="small muted"><%= u.venue || 'Dhaka' %></div>
+      </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<section class="section band-dark">
+  <div class="wrap">
+    <div class="grid g2" style="align-items:center;gap:3rem">
+      <div>
+        <span class="kicker" style="color:var(--lime)">Meet your trainer</span>
+        <h2 style="color:#fff">MD Hasan Mahfuz</h2>
+        <p class="muted">Software Entrepreneur · AI Trainer & Consultant · CTO at Link Vision Software Solution</p>
+        <p>18+ years building enterprise-scale software platforms, SaaS architectures, AI-enabled systems and telecom-grade digital infrastructure across Bangladesh, Malaysia, Cambodia & beyond. JICA-certified trainer for Software Architecture and Agile (B-TopSE), mentor for NASA Space Apps, BHTPA (World Bank) and JICA-BASIS programs.</p>
+        <div class="grid g2 mt-3">
+          <div class="tile"><div class="ico" style="--c:var(--teal)">🤖</div><h3>AI & Automation</h3><p class="small">Prompt engineering, AI agents, workflow automation for every profession.</p></div>
+          <div class="tile"><div class="ico" style="--c:var(--orange)">🏗️</div><h3>Architecture</h3><p class="small">Cloud-ready platforms, APIs and high-availability systems.</p></div>
+          <div class="tile"><div class="ico" style="--c:var(--pink)">🎓</div><h3>Agile Trainer</h3><p class="small">JICA TOT for Software Architecture, Agile & Scrum.</p></div>
+          <div class="tile"><div class="ico" style="--c:var(--violet)">🚀</div><h3>Startup Mentor</h3><p class="small">25+ startups, Antler Malaysia co-founder & coach.</p></div>
+        </div>
+        <a class="btn btn-lime mt-3" href="/trainer">Full profile →</a>
+      </div>
+      <div class="gallery">
+        <% [['DMC-001.jpeg','HaematoMind AI · Dhaka Medical College'],['Gen-AI_leadership-01.jpeg','Generative AI & Leadership · NAPD'],['BMU_01.jpeg','OptiMind AI · BMU'],['ADB-Govt Officer Training-01.jpeg','AI Project Management · ADB & NAPD'],['Renata_Sales_AI Training_01.jpeg','AI for Sales · Renata PLC'],['blast-001.jpeg','AI for NGO Professionals · BLAST'],['Training Session for Software Architecture Course for Jica Project .jpg','Software Architecture · JICA']].forEach(([f, cap]) => { %>
+          <figure><img src="<%= util.img(f) %>" alt="<%= cap %>" loading="lazy"><figcaption><%= cap %></figcaption></figure>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<% if (books.length) { %>
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><div><span class="kicker">Store</span><h2>eBooks & <em class="hl">toolkits</em></h2></div><a class="btn btn-ghost" href="/store">Visit store</a></div>
+    <div class="grid g4">
+      <% books.forEach((b) => { const p = price(b); %>
+      <a class="ccard reveal" href="/store/<%= b.slug %>">
+        <div class="thumb" style="aspect-ratio:3/4"><img src="<%= util.img(b.cover) %>" alt="" loading="lazy"><span class="mode <%= b.kind === 'ebook' ? 'hybrid' : 'physical' %>"><%= b.kind === 'ebook' ? 'eBook' : 'Material' %></span></div>
+        <div class="body"><h3><%= b.title %></h3><div class="foot"><span class="price <%= p === 0 ? 'free' : '' %>"><%= util.money(p) %></span></div></div>
+      </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<% if (reviews.length) { %>
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head"><div><span class="kicker">Learner stories</span><h2>What learners <em class="hl">say</em></h2></div></div>
+    <div class="grid g3">
+      <% reviews.forEach((r) => { %><div class="quote reveal"><div class="stars"><%= '★'.repeat(r.rating) %></div><p><%= r.comment %></p><div class="small"><b><%= r.name %></b> · <span class="muted"><%= r.title %></span></div></div><% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="card band-teal" style="text-align:center;padding:3rem 1.5rem;border:0">
+      <h2 style="color:#fff">Ready to <em class="lime">level up</em>?</h2>
+      <p style="max-width:60ch;margin:0 auto 1.4rem">Create your free account in 30 seconds. Organisations can also book private in-house batches for their teams.</p>
+      <div class="row" style="justify-content:center"><a class="btn btn-lime" href="/register">Create free account</a><a class="btn btn-light" href="mailto:<%= site.contact_email || 'hasan.mahfuz@linkvisionsoft.com' %>">Book corporate training</a></div>
+    </div>
+  </div>
+</section>
+<%- include('partials/foot') %>

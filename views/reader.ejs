@@ -1,0 +1,16 @@
+<%- include('partials/head', { bodyClass: 'protected' }) %>
+<main class="section" style="padding-top:1.5rem"><div class="wrap" style="max-width:1000px">
+  <div class="row between"><div><p class="small mb-0"><a href="/me/library">← My library</a></p><h1 style="font-size:2.2rem" class="mt-1"><%= p.title %></h1></div><span class="pill violet">🔐 View-only reader</span></div>
+  <div class="stage protect" id="stage" data-wm="<%= watermark %>">
+    <% if (file) { %>
+    <div class="pdf-viewer protect" id="pdf" data-src="/read/media/<%= p.id %>" data-size="<%= file.size_bytes %>">
+      <div class="pdf-bar"><span class="small"><span class="muted">Page</span> <b id="pdf-page">1</b> <span class="muted">/ <span id="pdf-pages">…</span></span></span><span><button type="button" class="icon-btn" id="pdf-out" title="Zoom out">−</button> <span class="small" id="pdf-zoom">100%</span> <button type="button" class="icon-btn" id="pdf-in" title="Zoom in">＋</button> <button type="button" class="icon-btn" id="pdf-fit" title="Fit width">↔</button> <button type="button" class="icon-btn" id="pdf-full" title="Full screen">⛶</button></span></div>
+      <div class="pdf-pages" id="pdf-scroll"><div class="pdf-loading" id="pdf-loading"><div class="spinner"></div><div class="small mt-1" id="pdf-load-text">Loading…</div></div></div>
+    </div>
+    <div class="wm-float"><%= watermark %></div>
+    <% } else { %><div class="doc-view"><p>The file for this title is being prepared.</p></div><% } %>
+  </div>
+</div></main>
+<script src="/js/learn.js?v=1" nonce="<%= nonce %>"></script>
+<% if (file) { %><script type="module" src="/js/pdf-viewer.js?v=1" nonce="<%= nonce %>"></script><% } %>
+<%- include('partials/foot') %>

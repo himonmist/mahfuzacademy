@@ -1,0 +1,21 @@
+<% if (typeof bare === 'undefined' || !bare) { %>
+<footer class="footer">
+  <div class="wrap">
+    <div class="grid">
+      <div>
+        <a class="logo" href="/" style="color:#fff"><span class="logo-mark"><span>M</span></span><span>Mahfuz<b>Academy</b></span></a>
+        <p class="mt-2" style="max-width:40ch">Practical, hands-on training in AI, software architecture, agile and leadership — online, in-person and blended — for professionals, doctors, government officers and students across Bangladesh.</p>
+        <p class="small"><%= site.contact_address || 'Mirpur, Dhaka, Bangladesh' %><br><%= site.contact_phone || '+880 1716 510 858' %><br><%= site.contact_email || 'hasan.mahfuz@linkvisionsoft.com' %></p>
+      </div>
+      <div><h4>Learn</h4><a href="/courses">All courses</a><a href="/courses?mode=online">Online</a><a href="/courses?mode=physical">In-person</a><a href="/courses?mode=hybrid">Blended</a><a href="/courses?price=free">Free courses</a></div>
+      <div><h4>Shop</h4><a href="/store?kind=ebook">eBooks</a><a href="/store?kind=material">Course materials</a><a href="/verify">Verify certificate</a></div>
+      <div><h4>Academy</h4><a href="/trainer">About the trainer</a><a href="/register">Create account</a><a href="/login">Log in</a><% if (site.linkedin_url) { %><a href="<%= site.linkedin_url %>" rel="noopener">LinkedIn</a><% } %><% if (site.facebook_url) { %><a href="<%= site.facebook_url %>" rel="noopener">Facebook</a><% } %></div>
+    </div>
+    <div class="big" aria-hidden="true">learn · build · lead</div>
+    <p class="xs mt-2">© <%= new Date().getFullYear() %> MahfuzAcademy · Payments secured by SSLCommerz · bKash · Nagad</p>
+  </div>
+</footer>
+<% } %>
+<script src="/js/site.js?v=1" nonce="<%= nonce %>"></script>
+</body>
+</html>

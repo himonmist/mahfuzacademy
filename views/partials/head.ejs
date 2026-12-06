@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title><%= title %></title>
+<meta name="description" content="<%= metaDesc %>">
+<meta property="og:title" content="<%= title %>">
+<meta property="og:description" content="<%= metaDesc %>">
+<meta property="og:site_name" content="MahfuzAcademy">
+<meta name="theme-color" content="#10201F">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect rx='28' width='100' height='100' fill='%230E7C86'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='%23C8F03C' font-family='Georgia' font-style='italic'>M</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css?v=1">
+</head>
+<body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
+<% if (typeof bare === 'undefined' || !bare) { %>
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="MahfuzAcademy home"><span class="logo-mark"><span>M</span></span><span>Mahfuz<b>Academy</b></span></a>
+    <form class="nav-search" action="/courses" method="get" role="search"><input type="search" name="q" placeholder="Search courses… e.g. AI for doctors" aria-label="Search courses"></form>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false">☰</button>
+    <nav class="nav-links" id="navlinks">
+      <a href="/courses" class="<%= path.startsWith('/courses') ? 'on' : '' %>">Courses</a>
+      <a href="/store" class="<%= path.startsWith('/store') ? 'on' : '' %>">eBooks</a>
+      <a href="/trainer" class="<%= path === '/trainer' ? 'on' : '' %>">Trainer</a>
+      <a href="/verify" class="<%= path.startsWith('/verify') ? 'on' : '' %>">Verify</a>
+      <% if (user) { %>
+        <a href="/me" class="<%= path.startsWith('/me') ? 'on' : '' %>">My learning</a>
+        <form class="inline" method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost" type="submit">Log out</button></form>
+      <% } else { %>
+        <a href="/login">Log in</a>
+        <a class="btn btn-sm btn-orange" href="/register">Join free</a>
+      <% } %>
+      <% if (admin) { %><a class="pill violet" href="/admin">Admin</a><% } %>
+    </nav>
+  </div>
+</header>
+<% } %>
+<% if (flash) { %><div class="wrap"><div class="flash <%= flash.type %>" role="status"><%= flash.msg %></div></div><% } %>

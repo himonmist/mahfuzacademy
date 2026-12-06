@@ -1,0 +1,112 @@
+<%- include('../partials/head', { bodyClass: 'protected' }) %>
+<% const icon = (e) => e.type === 'quiz' ? '📝' : e.type === 'assignment' ? '📌' : ({ video: '🎬', embed: '🎬', pdf: '📄', doc: '📃', text: '📖', link: '🔗' }[e.kind] || '📄'); %>
+<input type="hidden" id="csrf" value="<%= csrf %>">
+<div class="player">
+  <div class="main">
+    <div class="row between small"><a href="<%= preview ? '/admin/courses/' + course.id : '/me' %>">← <%= preview ? 'Back to admin' : 'My learning' %></a><% if (!preview) { %><a href="/me/progress/<%= course.id %>">📊 Progress <b id="pct-text"><%= cur.progress.pct %>%</b></a><% } %></div>
+    <h2 class="mt-1" style="font-size:1.9rem"><%= course.title %></h2>
+    <% if (preview) { %><div class="banner prev">👁️ Admin preview: you see every module, including closed ones. Nothing is saved.</div><% } %>
+    <% if (state === 'view_only') { %><div class="banner view">🔒 Your access period has ended<%= enrollment && enrollment.expires_at ? ' (' + util.fmtDate(enrollment.expires_at) + ')' : '' %>. The course is in <b>view-only mode</b>: you can review materials, but quizzes and assignments are closed.</div><% } %>
+    <% if (!entry) { %>
+      <div class="card"><p>The trainer has not published content yet. Check back soon!</p></div>
+    <% } else if (entry.locked) { %>
+      <div class="card center"><div style="font-size:3rem">🔒</div><h3><%= entry.title %></h3><p class="muted">This module opens <% const sec = cur.sections.find(s => s.id === entry.module_id); %><%= sec && sec.release_at && sec.release_at > util.today() ? 'on ' + util.fmtDate(sec.release_at) : 'when the trainer releases it' %>.</p></div>
+    <% } else if (entry.type === 'item') { %>
+      <h1 style="font-size:1.6rem;font-family:var(--sans);font-weight:800" class="mt-2"><%= icon(entry) %> <%= item.title %></h1>
+      <% if (item.description) { %><p class="muted"><%= item.description %></p><% } %>
+      <div class="stage protect" id="stage" data-wm="<%= watermark %>">
+        <% if (item.kind === 'video' && file) { %>
+          <video id="player" src="/learn/media/<%= item.id %>" controls controlsList="nodownload noremoteplayback noplaybackrate" disablePictureInPicture disableRemotePlayback playsinline preload="metadata" data-mid="<%= item.id %>"></video>
+          <div class="wm-float"><%= watermark %></div>
+        <% } else if (item.kind === 'embed' && embed) { %>
+          <iframe src="<%= embed %>" title="<%= item.title %>" allow="fullscreen; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          <div class="wm-float"><%= watermark %></div>
+        <% } else if ((item.kind === 'pdf' || item.kind === 'doc') && file && file.kind === 'pdf') { %>
+          <div class="pdf-viewer protect" id="pdf" data-src="/learn/media/<%= item.id %>" data-size="<%= file.size_bytes %>" data-mid="<%= item.id %>">
+            <div class="pdf-bar"><span class="small"><span class="muted">Page</span> <b id="pdf-page">1</b> <span class="muted">/ <span id="pdf-pages">…</span></span></span><span><button type="button" class="icon-btn" id="pdf-out" title="Zoom out">−</button> <span class="small" id="pdf-zoom">100%</span> <button type="button" class="icon-btn" id="pdf-in" title="Zoom in">＋</button> <button type="button" class="icon-btn" id="pdf-fit" title="Fit width">↔</button> <button type="button" class="icon-btn" id="pdf-full" title="Full screen">⛶</button></span></div>
+            <div class="pdf-pages" id="pdf-scroll"><div class="pdf-loading" id="pdf-loading"><div class="spinner"></div><div class="small mt-1" id="pdf-load-text">Loading document…</div></div></div>
+          </div>
+        <% } else if (item.kind === 'doc' && file && file.html) { %>
+          <div class="doc-view protect" id="docview"><%- file.html %></div>
+        <% } else if (item.kind === 'text') { %>
+          <div class="text-lesson" style="white-space:pre-line"><%= item.body %></div>
+        <% } else if (item.kind === 'link') { %>
+          <div class="text-lesson"><p>This lesson uses an external resource:</p><a class="btn btn-teal" href="<%= item.url %>" target="_blank" rel="noopener noreferrer">Open resource ↗</a></div>
+        <% } else { %><div class="text-lesson">This material is not available.</div><% } %>
+      </div>
+      <% if (!preview && state === 'active') { %><div class="row mt-2"><button type="button" class="btn btn-sm <%= entry.done ? 'btn-ok' : 'btn-ghost' %>" id="mark-done" data-mid="<%= item.id %>" data-done="<%= entry.done ? 1 : 0 %>"><%= entry.done ? '✓ Completed' : 'Mark as complete' %></button><span class="xs muted">🔐 View-only content, watermarked with your name. Downloading, recording and sharing are not permitted.</span></div><% } %>
+    <% } else if (entry.type === 'assignment') { %>
+      <h1 style="font-size:1.6rem;font-family:var(--sans);font-weight:800" class="mt-2">📌 <%= assignment.title %></h1>
+      <div class="row small"><span class="pill teal">Max <%= assignment.max_marks %> marks</span><% if (assignment.pass_marks) { %><span class="pill orange">Pass <%= assignment.pass_marks %></span><% } %><% if (assignment.due_at) { %><span class="pill pink">Due <%= util.fmtDate(assignment.due_at) %></span><% } %><span class="pill"><%= assignment.required ? 'Required' : 'Optional' %></span></div>
+      <div class="text-lesson mt-2" style="white-space:pre-line"><%= assignment.instructions %></div>
+      <% if (submission) { %>
+        <div class="card mt-2" style="border-left:5px solid <%= submission.status === 'graded' ? 'var(--green)' : 'var(--orange)' %>">
+          <b>Your submission</b> · <span class="pill <%= submission.status === 'graded' ? 'green' : submission.status === 'returned' ? 'red' : 'orange' %>"><%= { submitted: 'Waiting for marking', graded: 'Marked', returned: 'Returned: please resubmit' }[submission.status] %></span> <span class="xs muted"><%= util.fmtDateTime(submission.submitted_at) %></span>
+          <% if (submission.text_answer) { %><div class="mt-1 small" style="white-space:pre-line"><%= submission.text_answer %></div><% } %>
+          <% if (submission.file_id) { %><p class="small"><a href="/learn/submission/<%= submission.id %>/file" target="_blank" rel="noopener">📎 Your attached file</a></p><% } %>
+          <% if (submission.status === 'graded') { %><p class="mt-1"><b style="font-size:1.4rem"><%= submission.marks %>/<%= assignment.max_marks %></b> <%= submission.marks >= assignment.pass_marks ? '✅ Passed' : '❌ Below pass mark' %></p><% } %>
+          <% if (submission.feedback) { %><div class="small" style="background:#f0fdfa;border-radius:12px;padding:.8rem"><b>Trainer feedback:</b> <%= submission.feedback %></div><% } %>
+        </div>
+      <% } %>
+      <% const canSubmit = !preview && state === 'active' && (!submission || submission.status === 'returned' || (submission.status === 'submitted' && assignment.allow_resubmit)); %>
+      <% if (canSubmit) { %>
+      <form class="card mt-2" method="post" action="/learn/assignment/<%= assignment.id %>?_csrf=<%= csrf %>" enctype="multipart/form-data">
+        <div class="field"><label for="ta">Your answer</label><textarea id="ta" name="text_answer" maxlength="20000"><%= submission ? submission.text_answer || '' : '' %></textarea></div>
+        <% if (assignment.allow_file) { %><div class="field"><label for="f">Attach a file <span class="muted">(PDF, DOCX, JPG or PNG, up to 20 MB)</span></label><input id="f" type="file" name="file" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp"></div><% } %>
+        <button class="btn btn-orange" type="submit"><%= submission ? 'Resubmit' : 'Submit assignment' %></button>
+      </form>
+      <% } %>
+    <% } else { %>
+      <h1 style="font-size:1.6rem;font-family:var(--sans);font-weight:800" class="mt-2">📝 <%= quiz.title %> <% if (quiz.is_final) { %><span class="pill pink">Final</span><% } %></h1>
+      <% if (quiz.description) { %><p class="muted"><%= quiz.description %></p><% } %>
+      <div class="grid g4 mt-2">
+        <div class="kpi" style="--c:var(--teal)"><b><%= quiz.questions_per_attempt && quiz.questions_per_attempt < qcount ? quiz.questions_per_attempt : qcount %></b><span>questions</span></div>
+        <div class="kpi" style="--c:var(--orange)"><b><%= quiz.time_limit_min %>′</b><span>time limit</span></div>
+        <div class="kpi" style="--c:var(--pink)"><b><%= quiz.pass_pct %>%</b><span>to pass</span></div>
+        <div class="kpi" style="--c:var(--violet)"><b><%= quiz.max_attempts ? attempts.filter(a => a.status !== 'voided').length + '/' + quiz.max_attempts : '∞' %></b><span>attempts used</span></div>
+      </div>
+      <% const open = attempts.find(a => a.status === 'in_progress'); const used = attempts.filter(a => a.status !== 'voided' && a.status !== 'in_progress').length; %>
+      <% if (!preview && state === 'active') { %>
+        <% if (open) { %><a class="btn btn-orange mt-3" href="/quiz/attempt/<%= open.token %>">Resume attempt →</a>
+        <% } else if (!quiz.max_attempts || used < quiz.max_attempts) { %>
+        <form class="card mt-3" method="post" action="/quiz/<%= quiz.id %>/start" style="border-top:6px solid var(--red)">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <h3>🛡️ Exam integrity rules</h3>
+          <ul class="rules">
+            <li>The quiz opens in <b>full screen</b>. Leaving full screen, switching tabs or apps, or minimising is recorded.</li>
+            <li>Copy, paste, right-click, printing and screenshot keys are blocked and recorded.</li>
+            <li>Using AI tools, websites, books or other people is not allowed.</li>
+            <li>The quiz works in one browser tab on one device only.</li>
+            <li>After <b><%= quiz.max_violations || 'unlimited' %></b> integrity events the quiz is <b>submitted automatically</b>.</li>
+            <li>Questions and options are shuffled for every learner. The timer runs on the server.</li>
+          </ul>
+          <label class="check"><input type="checkbox" name="agree" required> I agree and will complete this quiz honestly, on my own.</label>
+          <button class="btn btn-orange mt-2" type="submit">Start quiz in full screen</button>
+        </form>
+        <% } else { %><div class="banner view mt-3">You have used all attempts for this quiz.</div><% } %>
+      <% } %>
+      <% if (attempts.length) { %><h3 class="mt-3">Your attempts</h3><table class="t"><tr><th>Started</th><th>Score</th><th>Result</th><th>Integrity events</th><th></th></tr>
+        <% attempts.forEach((a) => { %><tr><td><%= util.fmtDateTime(a.started_at) %></td><td><%= a.pct === null ? '—' : a.score + '/' + a.total + ' (' + a.pct + '%)' %></td><td><%= a.status === 'in_progress' ? 'in progress' : a.status === 'voided' ? 'voided' : a.passed ? '✅ passed' : '❌ not passed' %></td><td><%= a.violations %></td><td><% if (a.status !== 'in_progress') { %><a href="/quiz/result/<%= a.id %>">Details</a><% } %></td></tr><% }) %></table><% } %>
+    <% } %>
+    <div class="row between mt-3">
+      <% if (prev) { %><a class="btn btn-sm btn-ghost" href="/learn/<%= course.id %>?item=<%= prev.key %>">← <%= prev.title.slice(0, 30) %></a><% } else { %><span></span><% } %>
+      <% if (next) { %><a class="btn btn-sm btn-teal" href="/learn/<%= course.id %>?item=<%= next.key %>"><%= next.title.slice(0, 30) %> →</a><% } %>
+    </div>
+  </div>
+  <aside class="lesson-list" aria-label="Course content">
+    <div class="sec" style="background:var(--ink);color:#fff"><span>Course content</span><span id="done-text" class="small"><%= cur.progress.completed %>/<%= cur.progress.total %></span></div>
+    <div style="padding:.6rem 1.1rem"><div class="bar"><i id="pbar" style="width:<%= cur.progress.pct %>%"></i></div></div>
+    <% cur.sections.forEach((s) => { %>
+      <div class="sec"><span><% if (s.day_no) { %><span class="daytag">DAY <%= s.day_no %></span><% } %><%= s.title %></span><span><%= s.open ? '' : '🔒' %></span></div>
+      <% s.entries.forEach((e) => { %>
+        <a class="<%= entry && entry.key === e.key ? 'cur' : '' %> <%= e.locked ? 'locked' : '' %>" href="/learn/<%= course.id %>?item=<%= e.key %>">
+          <span class="lcheck <%= e.done ? 'on' : '' %>" data-check="<%= e.key %>"><%= e.done ? '✓' : '' %></span>
+          <span class="grow"><%= e.title %><br><span class="xs muted"><%= icon(e) %> <%= e.type === 'quiz' ? (e.isFinal ? 'Final quiz' : 'Quiz') + (e.best !== null ? ' · best ' + e.best + '%' : '') : e.type === 'assignment' ? 'Assignment' + (e.submission ? ' · ' + e.submission.status : '') : e.kind.toUpperCase() %><%= e.duration ? ' · ' + e.duration + ' min' : '' %><%= e.required ? '' : ' · optional' %><%= !e.published ? ' · hidden' : '' %></span></span>
+        </a>
+      <% }) %>
+    <% }) %>
+  </aside>
+</div>
+<script src="/js/learn.js?v=1" nonce="<%= nonce %>"></script>
+<% if (entry && !entry.locked && entry.type === 'item' && file && file.kind === 'pdf') { %><script type="module" src="/js/pdf-viewer.js?v=1" nonce="<%= nonce %>"></script><% } %>
+<%- include('../partials/foot', { bare: true }) %>

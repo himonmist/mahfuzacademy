@@ -1,0 +1,18 @@
+<%- include('partials/head') %>
+<% const pr = price(p); %>
+<main class="section"><div class="wrap">
+  <div class="grid g2" style="gap:3rem;align-items:start">
+    <div class="ccard" style="max-width:420px;justify-self:center;width:100%"><div class="thumb" style="aspect-ratio:3/4"><img src="<%= util.img(p.cover) %>" alt=""></div></div>
+    <div>
+      <span class="pill <%= p.kind === 'ebook' ? 'violet' : 'orange' %>"><%= p.kind === 'ebook' ? 'eBook' : 'Course material' %></span>
+      <h1 class="mt-1" style="font-size:3rem"><%= p.title %></h1>
+      <p class="muted">by <%= p.author %><%= p.pages ? ' · ' + p.pages + ' pages' : '' %><% if (p.course_title) { %> · companion to <a href="/courses/<%= p.course_slug %>"><%= p.course_title %></a><% } %></p>
+      <div class="price" style="font-size:2rem"><%= util.money(pr) %><% if (pr < p.price) { %><s><%= util.money(p.price) %></s><% } %></div>
+      <% if (owned) { %><a class="btn btn-teal mt-2" href="/read/<%= p.id %>">📖 Read now</a>
+      <% } else { %><form method="post" action="/buy/<%= p.id %>" class="mt-2"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-orange" type="submit"><%= pr === 0 ? 'Get it free' : 'Buy now' %></button></form><% } %>
+      <ul class="facts"><li>🔐 Read online in the secure, watermarked reader</li><li>📱 Works on phone, tablet and computer</li><li>♾️ Lifetime access in “My library”</li></ul>
+      <div class="mt-3" style="white-space:pre-line"><%= p.description %></div>
+    </div>
+  </div>
+</div></main>
+<%- include('partials/foot') %>

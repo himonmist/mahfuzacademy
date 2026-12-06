@@ -1,0 +1,46 @@
+<%- include('../partials/head') %>
+<section class="dash-hero">
+  <div class="wrap">
+    <span class="kicker" style="color:#fff">My learning</span>
+    <h1>Hi <%= user.name.split(' ')[0] %>, keep the <em class="lime">streak</em> going!</h1>
+    <div class="grid g4 mt-2">
+      <div class="statbox"><b><%= courses.filter(c => c.status === 'active').length %></b>enrolled courses</div>
+      <div class="statbox"><b><%= courses.filter(c => c.completed_at).length %></b>completed</div>
+      <div class="statbox"><b><%= certCount %></b>certificates</div>
+      <div class="statbox"><b><%= libCount %></b>eBooks & materials</div>
+    </div>
+  </div>
+</section>
+<main class="section" style="padding-top:1.5rem"><div class="wrap">
+  <%- include('nav') %>
+  <% if (announcements.length) { %><div class="card mt-3" style="border-left:5px solid var(--orange)"><h3>📣 Latest announcements</h3><% announcements.forEach((a) => { %><p class="small"><b><%= a.title %></b> · <span class="muted"><%= a.course_title %> · <%= util.fmtDate(a.created_at) %></span><br><%= a.body %></p><% }) %></div><% } %>
+  <div class="grid mt-3">
+    <% courses.forEach((c) => { %>
+    <div class="card enroll">
+      <a class="thumb" href="/learn/<%= c.course_id %>"><img src="<%= util.img(c.thumbnail) %>" alt=""></a>
+      <div>
+        <div class="row" style="gap:.5rem">
+          <span class="mode <%= c.delivery_mode %>" style="position:static"><%= { online: 'Online', physical: 'In-person', hybrid: 'Blended' }[c.delivery_mode] %></span>
+          <% if (c.state === 'view_only') { %><span class="pill orange">View only</span><% } %>
+          <% if (c.state === 'pending') { %><span class="pill orange">⏳ Payment under review</span><% } %>
+          <% if (c.state === 'expired') { %><span class="pill red">Access ended</span><% } %>
+          <% if (c.completed_at) { %><span class="pill green">✓ Completed</span><% } %>
+        </div>
+        <h3 class="mt-1"><a href="/learn/<%= c.course_id %>" style="color:var(--ink)"><%= c.title %></a></h3>
+        <% if (c.delivery_mode !== 'online' && (c.venue || c.schedule_text)) { %><p class="small muted mb-0">📍 <%= c.venue %> <%= c.schedule_text ? '· ' + c.schedule_text : '' %></p><% } %>
+        <% if (c.t) { %>
+          <div class="bar mt-1"><i style="width:<%= c.t.cur.progress.pct %>%"></i></div>
+          <div class="small muted mt-1"><%= c.t.cur.progress.completed %>/<%= c.t.cur.progress.total %> required steps · <%= c.t.ev.emoji %> <%= c.t.ev.band %> (<%= c.t.ev.score %>)<%= c.expires_at ? ' · access until ' + util.fmtDate(c.expires_at) : '' %></div>
+          <% if (c.t.recs[0]) { %><div class="small mt-1">👉 <a href="<%= c.t.recs[0].href %>"><%= c.t.recs[0].title %></a></div><% } %>
+        <% } %>
+      </div>
+      <div class="row" style="flex-direction:column;align-items:stretch">
+        <% if (c.t) { %><div class="ring" style="--p:<%= c.t.cur.progress.pct %>;margin:0 auto"><span><%= c.t.cur.progress.pct %>%</span></div><% } %>
+        <% if (c.state === 'active' || c.state === 'view_only') { %><a class="btn btn-sm btn-teal" href="/learn/<%= c.course_id %>"><%= c.t && c.t.cur.progress.pct ? 'Continue' : 'Start' %></a><a class="btn btn-sm btn-ghost" href="/me/progress/<%= c.course_id %>">Progress</a><% } %>
+      </div>
+    </div>
+    <% }) %>
+    <% if (!courses.length) { %><div class="card center"><div style="font-size:3rem">🌱</div><h2>No courses yet</h2><p class="muted">Start with a free course and build momentum.</p><a class="btn btn-orange" href="/courses">Browse courses</a></div><% } %>
+  </div>
+</div></main>
+<%- include('../partials/foot') %>

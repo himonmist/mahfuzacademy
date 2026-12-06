@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title><%= title %></title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;800&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css?v=1"></head>
+<body class="exam-body protected exam-blur" id="exam" data-token="<%= a.token %>" data-remaining="<%= remainingMs %>" data-csrf="<%= csrf %>" data-max="<%= quiz.max_violations %>" data-used="<%= a.violations %>" data-wm="<%= watermark %>">
+<div class="exam-top"><div class="wrap">
+  <div><div class="mono" style="color:var(--orange2)"><%= course.title %></div><b><%= quiz.title %></b></div>
+  <div class="row"><span class="small" id="vcount">⚠️ <%= a.violations %>/<%= quiz.max_violations || '∞' %></span><span class="timer" id="timer" aria-live="polite">--:--</span></div>
+</div></div>
+<div class="exam-wm" id="wm"></div>
+<form class="exam-wrap" id="quiz" method="post" action="/quiz/attempt/<%= a.token %>/submit" autocomplete="off">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="qmap mb-0" id="qmap" style="margin-bottom:1rem"><% questions.forEach((q, i) => { %><a href="#q<%= i + 1 %>" data-map="<%= q.id %>" class="<%= answers[q.id] !== undefined ? 'done' : '' %>"><%= i + 1 %></a><% }) %></div>
+  <% questions.forEach((q, i) => { %>
+  <div class="qcard" id="q<%= i + 1 %>">
+    <div class="qn">QUESTION <%= i + 1 %> OF <%= questions.length %></div>
+    <h3><%= q.text %></h3>
+    <% q.options.forEach((o, k) => { %>
+      <label class="opt <%= answers[q.id] === k ? 'sel' : '' %>"><input type="radio" name="q<%= q.id %>" value="<%= k %>" data-q="<%= q.id %>" <%= answers[q.id] === k ? 'checked' : '' %>> <span><%= o %></span></label>
+    <% }) %>
+  </div>
+  <% }) %>
+  <div class="row between mt-2"><span class="small" id="answered"></span><button class="btn btn-orange" type="submit" id="submitBtn">Submit answers</button></div>
+</form>
+<div class="exam-shield" id="shield">
+  <div class="box">
+    <div style="font-size:3rem">🛡️</div>
+    <h2 style="color:#fff;font-family:var(--sans);font-weight:800">Proctored quiz</h2>
+    <p id="shield-msg">The quiz runs in full screen. Stay on this screen until you submit. Leaving it, copying, or taking screenshots is recorded, and after <b><%= quiz.max_violations || 'unlimited' %></b> events your quiz is submitted automatically.</p>
+    <button class="btn btn-lime" type="button" id="enterFs">Enter full screen & continue</button>
+    <p class="xs mt-2" style="color:#9fb3aa">Integrity events so far: <span id="vshield"><%= a.violations %></span></p>
+  </div>
+</div>
+<div class="warn-toast hide" id="toast" role="alert"></div>
+<script src="/js/quiz-guard.js?v=1" nonce="<%= nonce %>"></script>
+</body></html>

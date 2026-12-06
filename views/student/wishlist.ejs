@@ -1,0 +1,7 @@
+<%- include('../partials/head') %>
+<main class="section" style="padding-top:2rem"><div class="wrap">
+  <h1 style="font-size:2.6rem">Wishlist</h1><%- include('nav') %>
+  <div class="cards mt-3"><% courses.forEach((c) => { %><a class="ccard" href="/courses/<%= c.slug %>"><div class="thumb"><img src="<%= util.img(c.thumbnail) %>" alt=""><span class="mode <%= c.delivery_mode %>"><%= c.delivery_mode %></span></div><div class="body"><h3><%= c.title %></h3><span class="price"><%= util.money(price(c)) %></span></div></a><% }) %></div>
+  <% if (!courses.length) { %><div class="card mt-3 center"><p class="muted">Tap ♡ on any course to save it here.</p></div><% } %>
+</div></main>
+<%- include('../partials/foot') %>

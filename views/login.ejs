@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<main class="auth">
+  <%- include('partials/auth-side', { heading: 'Welcome <em class="lime">back</em>' }) %>
+  <div class="main"><div class="card">
+    <h2>Log in</h2>
+    <p class="muted small">New here? <a href="/register">Create a free account</a></p>
+    <% if (error) { %><div class="err" role="alert"><%= error %></div><% } %>
+    <form method="post" action="/login">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required value="<%= email %>" autocomplete="username"></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
+      <button class="btn btn-teal btn-block" type="submit">Log in</button>
+      <p class="small center mt-2"><a href="/forgot">Forgot password?</a></p>
+    </form>
+  </div></div>
+</main>
+<%- include('partials/foot', { bare: true }) %>

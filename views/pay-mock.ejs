@@ -1,0 +1,9 @@
+<%- include('partials/head') %>
+<main class="section"><div class="wrap" style="max-width:520px"><div class="card center">
+  <span class="pill orange">Development test mode</span>
+  <h2 class="mt-2">Payment simulator</h2>
+  <p>Order <b><%= o.tran_id %></b> · <%= util.money(o.amount) %></p>
+  <p class="small muted">Real payments use SSLCommerz. This page only exists when SSLCommerz is not configured and the app is not in production.</p>
+  <form method="post" action="/pay/mock/<%= o.tran_id %>" class="row" style="justify-content:center"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ok" name="result" value="success">Simulate success</button><button class="btn btn-danger" name="result" value="fail">Simulate failure</button></form>
+</div></div></main>
+<%- include('partials/foot') %>

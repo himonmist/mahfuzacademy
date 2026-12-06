@@ -1,0 +1,56 @@
+<%- include('partials/head') %>
+<section class="hero" style="padding-bottom:5rem">
+  <div class="blob b1"></div><div class="blob b3"></div>
+  <div class="wrap">
+    <div>
+      <span class="kicker" style="color:var(--lime)">Lead trainer</span>
+      <h1>MD Hasan <em class="hl">Mahfuz</em></h1>
+      <p class="lead">Software Entrepreneur · AI Trainer & Consultant · CTO. 18+ years building enterprise-scale software platforms, SaaS architectures, AI-enabled systems and telecom-grade infrastructure across Bangladesh, Malaysia, Cambodia & beyond.</p>
+      <div class="hero-stats"><div><b>19+</b><span>years experience</span></div><div><b>25+</b><span>startups mentored</span></div><div><b>1000+</b><span>AI trainees</span></div></div>
+      <div class="hero-cta"><a class="btn btn-orange" href="/courses">See programs</a><a class="btn btn-light" href="https://www.hasanmahfuz.site" rel="noopener">hasanmahfuz.site ↗</a></div>
+    </div>
+    <div class="portrait"><div class="arch"><img src="/img/trainer.jpg" alt="MD Hasan Mahfuz"></div></div>
+  </div>
+</section>
+<main class="section"><div class="wrap">
+  <div class="grid g2" style="gap:3rem">
+    <div>
+      <span class="kicker">About</span><h2>Technology leader & <em class="hl">innovation catalyst</em></h2>
+      <p>Dynamic Chief Technology Officer with proven expertise in building high-performance engineering teams, delivering large-scale mission-critical systems, and aligning technology strategy with business growth across Telecom, ERP, HRTech, EdTech and Digital Services.</p>
+      <p>Active mentor in NASA Space Apps Challenges, BHTPA (World Bank) and JICA-BASIS programs — bridging technology innovation across Bangladesh, Japan, Malaysia and Europe.</p>
+      <h3 class="mt-3">Experience</h3>
+      <div class="acc">
+        <% [['Apr 2017 – now','Chief Technology Officer','Link Vision Software Solution — platforms for Robi Axiata: HR4U, Career Portal, eLearning, Binge TV, Digital Onboarding.'],['2023 – 2024','Co-Founder & AI/ML Startup Coach','Antler, Malaysia — DECORION SaaS, Messenger Co AI, Qwasa AI.'],['2015 – 2017','Software Project Manager','Cresittel, Phnom Penh — NGBSS billing, HRIS, Smartluy payment gateway.'],['2011 – 2015','DGM, IT Software & Billing','Ollo Wireless (Bangladesh Internet Exchange) — AMDOCS & LTE billing, Oracle DBA.']].forEach(([d, r, t]) => { %>
+          <details><summary><span><span class="daytag"><%= d %></span><%= r %></span></summary><div class="rows"><p class="small"><%= t %></p></div></details>
+        <% }) %>
+      </div>
+    </div>
+    <div>
+      <span class="kicker">Credentials</span><h2>Certified to <em class="hl">teach</em></h2>
+      <div class="cats">
+        <% ['Certified ScrumMaster (CSM)','PRINCE2 Practitioner','ITIL V4 Foundation','JICA TOT — Software Architecture','JICA TOT — Agile 1, 2 & 3','UIHP Mentor — World Bank','CXO Strategy — IBA, Dhaka University','M.Sc CSE — UIU','B.Sc CSE — MIST'].forEach((c, i) => { %><span class="cat" style="--c:<%= ['#0E7C86','#E8732A','#7C3AED','#FF4FA3','#1D5FAF'][i % 5] %>"><%= c %></span><% }) %>
+      </div>
+      <h3 class="mt-3">Recent training programs</h3>
+      <ul class="small">
+        <li>AI for Procurement Management (30th batch) — NAPD, Govt. of Bangladesh</li>
+        <li>AI Assisted Project Management — ADB & NAPD (2 batches)</li>
+        <li>Generative AI and Leadership — NAPD</li>
+        <li>HaematoMind AI — Dhaka Medical College & Renata</li>
+        <li>OptiMind AI for Ophthalmologists — BMU, NIOH, CEITC, DMCH</li>
+        <li>EndoNext AI — Bangladesh Endocrine Society</li>
+        <li>SmartDoc AI — Bangladesh Society of Medicine</li>
+        <li>Practical AI for NGO Professionals — BLAST</li>
+        <li>AI-Powered Leadership: Cybersecurity & Governance — ISACA Dhaka</li>
+        <li>PHARMA AI EDGE workshops — Opsonin, Renata, Popular Pharma</li>
+        <li>Software Architecture & Agile (B-TopSE) — JICA, BCC & BASIS</li>
+      </ul>
+    </div>
+  </div>
+  <h2 class="mt-4">Moments & <em class="hl">milestones</em></h2>
+  <div class="gallery mt-2">
+    <% [['NASA Space Challenges 2024 As Mentor.jpg','NASA Space Apps Challenge'],['Providing Lecture in Tokyo University of Science-JICA 02.jpg','Lecture at Tokyo University of Science'],['AI Training Program in Malaysia.jpeg','AI for Leadership · Kuala Lumpur'],['362A3064.JPG','EndoNext AI · BES'],['ISACA-01.jpeg','ISACA Dhaka · CPE Session'],['opsnin-01.jpeg','PHARMA AI EDGE · Opsonin'],['IMG_9015_JICA_Agile2.jpg','Agile-2 · JICA'],['Team Picture.jpeg','AI in CSV · Penang']].forEach(([f, cap]) => { %>
+      <figure><img src="<%= util.img(f) %>" alt="<%= cap %>" loading="lazy"><figcaption><%= cap %></figcaption></figure>
+    <% }) %>
+  </div>
+</div></main>
+<%- include('partials/foot') %>

@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<main class="section" style="padding-top:2rem"><div class="wrap">
+  <h1 style="font-size:2.6rem">My orders</h1><%- include('nav') %>
+  <div class="card mt-3 table-scroll"><table class="t"><tr><th>Date</th><th>Item</th><th>Amount</th><th>Method</th><th>Status</th><th></th></tr>
+  <% orders.forEach((o) => { %><tr><td><%= util.fmtDate(o.created_at) %></td><td><%= o.title %><div class="xs muted"><%= o.tran_id %></div></td><td><%= util.money(o.amount, { freeLabel: '৳0' }) %></td><td><%= o.gateway %></td>
+    <td><span class="pill <%= { paid: 'green', review: 'orange', pending: 'violet', failed: 'red', refunded: 'red' }[o.status] %>"><%= o.status === 'review' ? 'verifying' : o.status %></span><% if (o.note) { %><div class="xs muted"><%= o.note %></div><% } %></td>
+    <td><% if (o.status === 'pending') { %><a class="btn btn-sm btn-orange" href="/checkout/<%= o.tran_id %>">Pay</a><% } %></td></tr><% }) %>
+  </table><% if (!orders.length) { %><p class="muted">No orders yet.</p><% } %></div>
+</div></main>
+<%- include('../partials/foot') %>

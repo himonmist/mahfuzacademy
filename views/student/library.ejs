@@ -1,0 +1,9 @@
+<%- include('../partials/head') %>
+<main class="section" style="padding-top:2rem"><div class="wrap">
+  <h1 style="font-size:2.6rem">My library</h1><%- include('nav') %>
+  <div class="grid g4 mt-3">
+    <% items.forEach((b) => { %><a class="ccard" href="/read/<%= b.id %>"><div class="thumb" style="aspect-ratio:3/4"><img src="<%= util.img(b.cover) %>" alt=""></div><div class="body"><h3><%= b.title %></h3><span class="btn btn-sm btn-teal">📖 Read</span></div></a><% }) %>
+  </div>
+  <% if (!items.length) { %><div class="card mt-3 center"><p class="muted">Your purchased eBooks and materials appear here.</p><a class="btn btn-orange" href="/store">Visit the store</a></div><% } %>
+</div></main>
+<%- include('../partials/foot') %>

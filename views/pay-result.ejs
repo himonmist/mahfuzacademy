@@ -1,0 +1,8 @@
+<%- include('partials/head') %>
+<main class="section"><div class="wrap center" style="max-width:600px">
+  <div style="font-size:4rem"><%= ok ? '🎉' : '😕' %></div>
+  <h1 style="font-size:3rem"><%= ok ? 'Payment successful' : 'Payment not completed' %></h1>
+  <% if (ok && order) { %><p>Thank you! Your access to <b><%= order.title %></b> is now active.</p><a class="btn btn-orange" href="<%= order.item_type === 'course' ? '/learn/' + order.item_id : '/me/library' %>"><%= order.item_type === 'course' ? 'Start learning' : 'Open my library' %></a>
+  <% } else { %><p class="muted"><%= error || 'Something went wrong.' %></p><% if (order) { %><a class="btn btn-teal" href="/checkout/<%= order.tran_id %>">Try again</a><% } %> <a class="btn btn-ghost" href="/me/orders">My orders</a><% } %>
+</div></main>
+<%- include('partials/foot') %>

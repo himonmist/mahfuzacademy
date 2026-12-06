@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<section class="dash-hero" style="background:linear-gradient(120deg,var(--violet),var(--pink) 60%,var(--orange))">
+  <div class="wrap"><span class="kicker" style="color:#fff">Store</span><h1>eBooks & course <em class="lime">materials</em></h1><p>Practical guides, prompt libraries and slide packs. Read online in our secure reader, on any device.</p>
+  <div class="cats mt-2"><a class="cat <%= !kind ? 'on' : '' %>" href="/store">All</a><a class="cat <%= kind === 'ebook' ? 'on' : '' %>" style="--c:var(--violet)" href="/store?kind=ebook">📘 eBooks</a><a class="cat <%= kind === 'material' ? 'on' : '' %>" style="--c:var(--orange)" href="/store?kind=material">🗂️ Materials</a></div></div>
+</section>
+<main class="section" style="padding-top:2rem"><div class="wrap">
+  <div class="grid g4">
+    <% products.forEach((b) => { const p = price(b); %>
+    <a class="ccard reveal" href="/store/<%= b.slug %>">
+      <div class="thumb" style="aspect-ratio:3/4"><img src="<%= util.img(b.cover) %>" alt="" loading="lazy"><span class="mode <%= b.kind === 'ebook' ? 'hybrid' : 'physical' %>"><%= b.kind === 'ebook' ? 'eBook' : 'Material' %></span></div>
+      <div class="body"><h3><%= b.title %></h3><div class="small muted">by <%= b.author %><%= b.pages ? ' · ' + b.pages + ' pages' : '' %></div><div class="foot"><span class="price <%= p === 0 ? 'free' : '' %>"><%= util.money(p) %><% if (p < b.price) { %><s><%= util.money(b.price) %></s><% } %></span></div></div>
+    </a>
+    <% }) %>
+  </div>
+  <% if (!products.length) { %><p class="muted">New titles are coming soon.</p><% } %>
+</div></main>
+<%- include('partials/foot') %>

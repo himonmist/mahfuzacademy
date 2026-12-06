@@ -1,0 +1,21 @@
+<%- include('partials/head') %>
+<main class="section"><div class="wrap" style="max-width:720px">
+  <span class="kicker">Certificate verification</span>
+  <h1 style="font-size:3rem">Is this certificate <em class="hl">genuine</em>?</h1>
+  <form class="row" method="get" action="/verify"><input type="text" name="id" placeholder="e.g. MA-2026-C1-00001" value="<%= typeof uid !== 'undefined' ? uid : '' %>" style="max-width:360px" aria-label="Certificate ID"><button class="btn btn-teal" type="submit">Verify</button></form>
+  <% if (searched) { %>
+    <% if (cert && cert.status === 'active') { %>
+      <div class="card mt-3" style="border-top:6px solid var(--green)">
+        <div style="font-size:2.4rem">✅</div><h2>Valid certificate</h2>
+        <p><b><%= snap.name %></b> completed <b><%= snap.course %></b>.</p>
+        <p class="small muted"><%= [snap.mode, snap.dates, snap.duration].filter(Boolean).join(' · ') %></p>
+        <p class="small">Certificate ID <b><%= cert.uid %></b> · issued <%= util.fmtDate(cert.issued_at) %> · trainer <%= snap.instructor %></p>
+      </div>
+    <% } else if (cert) { %>
+      <div class="card mt-3" style="border-top:6px solid var(--red)"><h2>⚠️ Revoked</h2><p>This certificate (<%= cert.uid %>) has been revoked and is no longer valid.</p></div>
+    <% } else { %>
+      <div class="card mt-3" style="border-top:6px solid var(--orange)"><h2>Not found</h2><p>No certificate matches this ID. Check it and try again.</p></div>
+    <% } %>
+  <% } %>
+</div></main>
+<%- include('partials/foot') %>
