@@ -320,3 +320,7 @@ details.inline-form summary{cursor:pointer;color:var(--teal);font-weight:700}
 .reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 @media print{body.protected *{display:none!important}body.protected::after{content:"Printing is disabled for course content.";display:block!important}}
+.admin-main .icon-btn{background:#efe6da;color:var(--ink)}
+.admin-main .card h3{margin-top:0}
+.admin-main details>summary{cursor:pointer}
+a.kpi{color:inherit;display:block}

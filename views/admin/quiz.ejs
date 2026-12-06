@@ -1,0 +1,27 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
+<div class="row between"><h1 class="mt-0"><%= q.is_final ? '🏁' : '❓' %> <%= q.title %></h1><a class="btn btn-sm btn-teal" href="/admin/quizzes/<%= q.id %>/attempts">Attempts & proctoring log</a></div>
+<details class="card"><summary><b>Quiz settings</b></summary>
+<form method="post" action="/admin/quizzes/<%= q.id %>" class="mt-2"><%- include('partials/csrf') %><%- include('partials/quiz-fields') %><button class="btn btn-sm btn-orange mt-1">Save settings</button></form>
+<form method="post" action="/admin/quizzes/<%= q.id %>/delete" data-confirm="Delete this quiz with all questions and attempts?" class="mt-2"><%- include('partials/csrf') %><button class="btn btn-sm btn-danger">Delete quiz</button></form>
+</details>
+<h2 class="mt-3" id="questions">Question bank (<%= questions.length %>)</h2>
+<% if (q.questions_per_attempt && q.questions_per_attempt > questions.length) { %><div class="banner view">Each attempt asks <%= q.questions_per_attempt %> questions but the bank only has <%= questions.length %>.</div><% } %>
+<% questions.forEach((x, i) => { %>
+<div class="card mt-1"><div class="row between"><b><%= i + 1 %>. <%= x.question %></b><span class="row" style="gap:.3rem"><span class="pill"><%= x.points %> pt</span><form method="post" action="/admin/questions/<%= x.id %>/delete" data-confirm="Delete this question?"><%- include('partials/csrf') %><button class="link-btn xs">Delete</button></form></span></div>
+  <ol type="A" class="small"><% x.options.forEach((o, k) => { %><li style="<%= k === x.correct ? 'color:var(--green);font-weight:700' : '' %>"><%= o %><%= k === x.correct ? ' ✓' : '' %></li><% }) %></ol>
+  <% if (x.explanation) { %><p class="xs muted">💡 <%= x.explanation %></p><% } %></div>
+<% }) %>
+<div class="grid g2 mt-2">
+<form class="card" method="post" action="/admin/quizzes/<%= q.id %>/questions"><%- include('partials/csrf') %><h3>+ Add a question</h3>
+  <div class="field"><label>Question</label><textarea name="question" rows="2" required></textarea></div>
+  <% for (let i = 0; i < 6; i++) { %><div class="row" style="gap:.5rem;margin-bottom:.4rem"><label class="check" title="Correct answer"><input type="radio" name="correct" value="<%= i %>" <%= i === 0 ? 'required' : '' %>></label><input name="opt<%= i %>" placeholder="Option <%= String.fromCharCode(65 + i) %><%= i > 1 ? ' (optional)' : '' %>" class="grow"></div><% } %>
+  <span class="hint xs">Tick the circle next to the correct option. Options are shuffled for every learner.</span>
+  <div class="grid g2 mt-1"><div class="field"><label>Points</label><input type="number" name="points" min="1" max="100" value="1"></div><div class="field"><label>Explanation</label><input name="explanation"></div></div>
+  <button class="btn btn-orange">Add question</button></form>
+<form class="card" method="post" action="/admin/quizzes/<%= q.id %>/import"><%- include('partials/csrf') %><h3>⚡ Bulk import</h3>
+  <p class="small muted">Paste questions separated by a blank line. Mark the correct option with <code>*</code>.</p>
+  <textarea name="bulk" rows="12" placeholder="What does LLM stand for?&#10;A) Low Level Machine&#10;*B) Large Language Model&#10;C) Linear Logic Model&#10;Explanation: LLMs are trained on large text corpora.&#10;&#10;Next question…"></textarea>
+  <button class="btn btn-teal mt-1">Import</button></form>
+</div>
+<%- include('partials/bottom') %>

@@ -1,0 +1,14 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/quizzes/<%= q.id %>">← <%= q.title %></a></p>
+<h1 class="mt-0">Attempts & proctoring log</h1>
+<p class="muted">Every attempt is tied to the learner's session, timed on the server and logged. Review attempts with many integrity events and void them if needed; the learner then gets that attempt back.</p>
+<div class="card table-scroll"><table class="t"><tr><th>Learner</th><th>Started</th><th>Score</th><th>Status</th><th>Integrity events</th><th></th></tr>
+<% attempts.forEach((a) => { const ev = byAttempt[a.id] || []; %><tr>
+  <td><%= a.name %><br><span class="xs muted"><%= a.email %></span><br><span class="mono xs muted"><%= a.ip || '' %></span></td>
+  <td class="xs"><%= util.fmtDateTime(a.started_at) %><br><%= a.submitted_at ? 'took ' + Math.max(1, Math.round((new Date(a.submitted_at) - new Date(a.started_at)) / 60000)) + ' min' : '' %></td>
+  <td><%= a.pct !== null && a.pct !== undefined ? a.pct + '%' : '—' %> <%= a.passed ? '✅' : '' %></td>
+  <td><span class="pill <%= a.status === 'voided' ? 'red' : a.status === 'in_progress' ? 'orange' : '' %>"><%= a.status %></span><% if (a.end_reason) { %><br><span class="xs muted"><%= a.end_reason %></span><% } %></td>
+  <td><% if (ev.length) { %><details><summary><span class="pill <%= ev.length >= 3 ? 'red' : 'orange' %>"><%= ev.length %> events</span></summary><ul class="xs"><% ev.forEach((e) => { %><li><%= util.fmtDateTime(e.created_at) %> — <%= VIOLATIONS[e.kind] || e.kind %><%= e.detail ? ' (' + e.detail + ')' : '' %></li><% }) %></ul></details><% } else { %><span class="pill green">clean</span><% } %></td>
+  <td><% if (a.status !== 'voided') { %><form method="post" action="/admin/attempts/<%= a.id %>/void" data-confirm="Void this attempt?"><%- include('partials/csrf') %><button class="btn btn-sm btn-ghost">Void</button></form><% } %></td></tr><% }) %>
+<% if (!attempts.length) { %><tr><td colspan="6" class="muted">No attempts yet.</td></tr><% } %></table></div>
+<%- include('partials/bottom') %>

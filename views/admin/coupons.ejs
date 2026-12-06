@@ -1,0 +1,18 @@
+<%- include('partials/top') %>
+<h1 class="mt-0">Coupons</h1>
+<div class="grid g2">
+<form class="card" method="post" action="/admin/coupons"><h3>New coupon</h3><%- include('partials/csrf') %>
+  <div class="field"><label>Code</label><input name="code" required minlength="3" maxlength="30" placeholder="EID30" style="text-transform:uppercase"></div>
+  <div class="grid g2"><div class="field"><label>% off</label><input name="pct_off" type="number" min="0" max="100" value="0"></div><div class="field"><label>or ৳ off</label><input name="amount_off" type="number" min="0" value="0"></div></div>
+  <div class="field"><label>Applies to</label><select name="applies_to" id="applies_to"><option value="all">Everything</option><option value="course">One course</option><option value="product">One eBook / material</option></select></div>
+  <div class="field" data-applies="course"><label>Course</label><select name="course_id"><% courses.forEach((c) => { %><option value="<%= c.id %>"><%= c.title %></option><% }) %></select></div>
+  <div class="field" data-applies="product"><label>Product</label><select name="product_id"><% products.forEach((p) => { %><option value="<%= p.id %>"><%= p.title %></option><% }) %></select></div>
+  <div class="grid g2"><div class="field"><label>Max uses</label><input name="max_uses" type="number" min="1" placeholder="Unlimited"></div><div class="field"><label>Expires</label><input name="expires_at" type="date"></div></div>
+  <button class="btn btn-orange">Create coupon</button>
+</form>
+<div class="card table-scroll"><h3>All coupons</h3><table class="t"><tr><th>Code</th><th>Discount</th><th>Scope</th><th>Used</th><th></th></tr>
+<% coupons.forEach((c) => { %><tr><td class="mono"><b><%= c.code %></b><% if (c.expires_at) { %><br><span class="xs muted">until <%= c.expires_at %></span><% } %></td><td><%= c.pct_off ? c.pct_off + '%' : util.money(c.amount_off) %></td><td><%= c.applies_to %><%= c.target_id ? ' #' + c.target_id : '' %></td><td><%= c.used %><%= c.max_uses ? '/' + c.max_uses : '' %></td>
+<td><form method="post" action="/admin/coupons/<%= c.id %>/toggle"><%- include('partials/csrf') %><button class="btn btn-sm <%= c.active ? 'btn-ok' : 'btn-ghost' %>"><%= c.active ? 'Active' : 'Disabled' %></button></form></td></tr><% }) %>
+<% if (!coupons.length) { %><tr><td colspan="5" class="muted">No coupons yet.</td></tr><% } %></table></div>
+</div>
+<%- include('partials/bottom') %>

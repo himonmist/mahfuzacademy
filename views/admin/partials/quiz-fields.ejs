@@ -1,0 +1,12 @@
+<div class="grid g3">
+  <div class="field"><label>Title</label><input name="title" value="<%= q.title || '' %>" required maxlength="200"></div>
+  <div class="field"><label>Module / day</label><select name="module_id"><option value="">— Course level (final) —</option><% modules.forEach((m) => { %><option value="<%= m.id %>" <%= Number(q.module_id) === m.id ? 'selected' : '' %>><%= m.day_no ? 'Day ' + m.day_no + ' · ' : '' %><%= m.title %></option><% }) %></select></div>
+  <div class="field"><label>Time limit (minutes)</label><input type="number" min="1" max="600" name="time_limit_min" value="<%= q.time_limit_min %>"></div>
+  <div class="field"><label>Pass mark (%)</label><input type="number" min="1" max="100" name="pass_pct" value="<%= q.pass_pct %>"></div>
+  <div class="field"><label>Attempts allowed (0 = unlimited)</label><input type="number" min="0" max="50" name="max_attempts" value="<%= q.max_attempts %>"></div>
+  <div class="field"><label>Questions per attempt</label><input type="number" min="0" name="questions_per_attempt" value="<%= q.questions_per_attempt || '' %>" placeholder="All"><span class="hint">Draw a random subset from the bank for each learner.</span></div>
+  <div class="field"><label>Integrity events before auto-submit (0 = never)</label><input type="number" min="0" max="50" name="max_violations" value="<%= q.max_violations %>"></div>
+  <div class="field"><label>Show correct answers</label><select name="show_answers"><% [['never', 'Never'], ['after_submit', 'After each submission'], ['after_pass', 'Only after passing'], ['after_final_attempt', 'After the last attempt']].forEach(([k, l]) => { %><option value="<%= k %>" <%= q.show_answers === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+</div>
+<div class="field"><label>Instructions</label><textarea name="description" rows="2"><%= q.description || '' %></textarea></div>
+<div class="row"><label class="check"><input type="checkbox" name="is_final" <%= q.is_final ? 'checked' : '' %>> Final quiz (counts for certificate)</label><label class="check"><input type="checkbox" name="required" <%= q.required ? 'checked' : '' %>> Required</label><label class="check"><input type="checkbox" name="published" <%= q.published ? 'checked' : '' %>> Published</label></div>

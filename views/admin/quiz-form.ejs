@@ -1,0 +1,8 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
+<h1 class="mt-0">New quiz</h1>
+<form class="card" method="post" action="/admin/courses/<%= c.id %>/quizzes"><%- include('partials/csrf') %>
+  <%- include('partials/quiz-fields') %>
+  <button class="btn btn-orange mt-2">Create & add questions</button>
+</form>
+<%- include('partials/bottom') %>

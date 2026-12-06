@@ -1,0 +1,26 @@
+<%- include('partials/top') %>
+<h1 class="mt-0">Orders & payments</h1>
+<p class="muted">Card and mobile wallet payments through SSLCommerz are confirmed automatically. Manual bKash/Nagad payments wait here for you to check the TrxID in your merchant app before access is granted.</p>
+<div class="row mb-0"><% [['', 'All'], ['review', 'To verify'], ['paid', 'Paid'], ['pending', 'Pending'], ['failed', 'Failed'], ['refunded', 'Refunded']].forEach(([k, l]) => { %><a class="pill <%= (st || '') === k ? 'violet' : '' %>" href="/admin/orders<%= k ? '?status=' + k : '' %>"><%= l %></a><% }) %></div>
+<div class="card mt-2 table-scroll"><table class="t">
+  <tr><th>Order</th><th>Learner</th><th>Item</th><th>Amount</th><th>Method</th><th>Status</th><th></th></tr>
+  <% orders.forEach((o) => { %>
+  <tr>
+    <td class="mono xs"><%= o.tran_id %><br><%= util.fmtDateTime(o.created_at) %></td>
+    <td><%= o.name %><br><span class="xs muted"><%= o.email %></span></td>
+    <td><span class="pill"><%= o.item_type %></span> <%= o.title %></td>
+    <td><b><%= util.money(o.amount) %></b><% if (o.discount) { %><br><span class="xs muted">−<%= util.money(o.discount) %> <%= o.coupon || '' %></span><% } %></td>
+    <td><%= o.gateway %><% if (o.manual_trx) { %><br><span class="mono xs">TrxID <%= o.manual_trx %><br>from <%= o.manual_sender %></span><% } %><% if (o.gateway_ref) { %><br><span class="mono xs"><%= o.gateway_ref %></span><% } %></td>
+    <td><span class="pill <%= o.status === 'paid' ? 'green' : o.status === 'review' ? 'orange' : o.status === 'failed' ? 'red' : '' %>"><%= o.status %></span><% if (o.note) { %><br><span class="xs muted"><%= o.note %></span><% } %></td>
+    <td class="row" style="gap:.3rem">
+      <% if (['review', 'pending'].includes(o.status)) { %>
+        <form method="post" action="/admin/orders/<%= o.id %>/approve" data-confirm="Approve this payment and grant access?"><%- include('partials/csrf') %><button class="btn btn-sm btn-ok">Approve</button></form>
+        <form method="post" action="/admin/orders/<%= o.id %>/reject" data-confirm="Reject this payment?"><%- include('partials/csrf') %><input type="hidden" name="note" value="Payment could not be verified"><button class="btn btn-sm btn-ghost">Reject</button></form>
+      <% } %>
+      <% if (o.status === 'paid') { %><form method="post" action="/admin/orders/<%= o.id %>/refund" data-confirm="Mark refunded and remove access? (Refund the money in SSLCommerz / bKash first.)"><%- include('partials/csrf') %><button class="btn btn-sm btn-ghost">Refund</button></form><% } %>
+    </td>
+  </tr>
+  <% }) %>
+  <% if (!orders.length) { %><tr><td colspan="7" class="muted">No orders.</td></tr><% } %>
+</table></div>
+<%- include('partials/bottom') %>

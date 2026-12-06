@@ -1,0 +1,21 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/products">← eBooks & materials</a></p>
+<h1 class="mt-0"><%= p.id ? 'Edit product' : 'New product' %></h1>
+<% if (error) { %><div class="flash error"><%= error %></div><% } %>
+<form class="card" method="post" enctype="multipart/form-data" action="/admin/products<%= p.id ? '/' + p.id : '' %>?_csrf=<%= csrf %>">
+  <div class="grid g2">
+    <div class="field"><label>Title</label><input name="title" value="<%= p.title || '' %>" required maxlength="200"></div>
+    <div class="field"><label>Type</label><select name="kind"><option value="ebook" <%= p.kind === 'ebook' ? 'selected' : '' %>>eBook</option><option value="material" <%= p.kind === 'material' ? 'selected' : '' %>>Course material</option></select></div>
+    <div class="field"><label>Author</label><input name="author" value="<%= p.author || '' %>"></div>
+    <div class="field"><label>Cover image</label><input name="cover" value="<%= p.cover || '' %>" placeholder="https://… or /img/…"><span class="hint">An https image link.</span></div>
+    <div class="field"><label>Price (৳)</label><input name="price" type="number" min="0" value="<%= p.price || 0 %>"></div>
+    <div class="field"><label>Sale price (৳)</label><input name="sale_price" type="number" min="0" value="<%= p.sale_price ?? '' %>" placeholder="optional"></div>
+    <div class="field"><label>Pages</label><input name="pages" type="number" min="0" value="<%= p.pages || '' %>"></div>
+    <div class="field"><label>Related course</label><select name="course_id"><option value="">—</option><% courses.forEach((c) => { %><option value="<%= c.id %>" <%= p.course_id === c.id ? 'selected' : '' %>><%= c.title %></option><% }) %></select></div>
+  </div>
+  <div class="field"><label>Description</label><textarea name="description" rows="6"><%= p.description || '' %></textarea></div>
+  <div class="field"><label>PDF file <%= file ? '(replace)' : '' %></label><input type="file" name="file" accept="application/pdf"><% if (file) { %><span class="hint">Current: <%= file.name %> · <%= Math.round(file.size_bytes / 1024) %> KB</span><% } %></div>
+  <div class="field"><label>Status</label><select name="status"><option value="draft" <%= p.status !== 'published' ? 'selected' : '' %>>Draft</option><option value="published" <%= p.status === 'published' ? 'selected' : '' %>>Published</option></select></div>
+  <button class="btn btn-orange">Save</button>
+</form>
+<%- include('partials/bottom') %>

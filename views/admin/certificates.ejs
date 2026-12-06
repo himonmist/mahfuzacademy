@@ -1,0 +1,7 @@
+<%- include('partials/top') %>
+<h1 class="mt-0">Certificates</h1>
+<p class="muted">Issue or revoke certificates from each course's Learners page. Anyone can check a certificate at /verify.</p>
+<div class="card table-scroll"><table class="t"><tr><th>Certificate ID</th><th>Learner</th><th>Course</th><th>Issued</th><th>Status</th><th></th></tr>
+<% list.forEach((c) => { %><tr><td class="mono xs"><a href="/verify/<%= c.uid %>" target="_blank" rel="noopener"><%= c.uid %></a></td><td><%= c.name %><br><span class="xs muted"><%= c.email %></span></td><td><%= c.title %></td><td><%= util.fmtDate(c.issued_at) %></td><td><span class="pill <%= c.status === 'active' ? 'green' : 'red' %>"><%= c.status %></span></td><td><a class="btn btn-sm btn-ghost" href="/admin/certificates/<%= c.uid %>.pdf" target="_blank" rel="noopener">PDF</a></td></tr><% }) %>
+<% if (!list.length) { %><tr><td colspan="6" class="muted">None yet.</td></tr><% } %></table></div>
+<%- include('partials/bottom') %>

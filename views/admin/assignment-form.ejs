@@ -1,0 +1,17 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
+<h1 class="mt-0"><%= a.id ? 'Edit assignment' : 'New assignment' %></h1>
+<form class="card" method="post" action="<%= a.id ? '/admin/assignments/' + a.id : '/admin/courses/' + c.id + '/assignments' %>"><%- include('partials/csrf') %>
+  <div class="grid g3">
+    <div class="field"><label>Title</label><input name="title" value="<%= a.title || '' %>" required maxlength="200"></div>
+    <div class="field"><label>Module / day</label><select name="module_id"><option value="">— Course level —</option><% modules.forEach((m) => { %><option value="<%= m.id %>" <%= Number(a.module_id) === m.id ? 'selected' : '' %>><%= m.day_no ? 'Day ' + m.day_no + ' · ' : '' %><%= m.title %></option><% }) %></select></div>
+    <div class="field"><label>Due date</label><input type="date" name="due_at" value="<%= a.due_at || '' %>"></div>
+    <div class="field"><label>Total marks</label><input type="number" min="1" name="max_marks" value="<%= a.max_marks %>"></div>
+    <div class="field"><label>Pass marks</label><input type="number" min="0" name="pass_marks" value="<%= a.pass_marks %>"></div>
+  </div>
+  <div class="field"><label>Instructions</label><textarea name="instructions" rows="8"><%= a.instructions || '' %></textarea></div>
+  <div class="row"><label class="check"><input type="checkbox" name="required" <%= a.required ? 'checked' : '' %>> Required</label><label class="check"><input type="checkbox" name="allow_file" <%= a.allow_file ? 'checked' : '' %>> Allow file upload (PDF / Word / image)</label><label class="check"><input type="checkbox" name="allow_resubmit" <%= a.allow_resubmit ? 'checked' : '' %>> Allow resubmission before grading</label><label class="check"><input type="checkbox" name="published" <%= a.published ? 'checked' : '' %>> Published</label></div>
+  <button class="btn btn-orange mt-2">Save</button>
+</form>
+<% if (a.id) { %><form class="mt-2" method="post" action="/admin/assignments/<%= a.id %>/delete" data-confirm="Delete this assignment and its submissions?"><%- include('partials/csrf') %><button class="btn btn-sm btn-danger">Delete</button></form><% } %>
+<%- include('partials/bottom') %>

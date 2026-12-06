@@ -1,0 +1,18 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
+<h1 class="mt-0">✍️ <%= a.title %></h1>
+<p class="muted">Total <%= a.max_marks %> marks · pass at <%= a.pass_marks %></p>
+<% subs.forEach((s) => { %>
+<div class="card mt-2" id="s<%= s.id %>">
+  <div class="row between"><div><b><%= s.name %></b> <span class="xs muted"><%= s.email %> · submitted <%= util.fmtDateTime(s.submitted_at) %></span></div><span class="pill <%= s.status === 'graded' ? 'green' : s.status === 'returned' ? 'orange' : 'violet' %>"><%= s.status %><%= s.status === 'graded' ? ' · ' + s.marks + '/' + a.max_marks : '' %></span></div>
+  <% if (s.text_answer) { %><div class="text-lesson small mt-1" style="white-space:pre-wrap"><%= s.text_answer %></div><% } %>
+  <% if (s.file_id) { %><p class="small mt-1">📎 <a href="/learn/submission/<%= s.id %>/file" target="_blank" rel="noopener"><%= s.file_name %></a> <span class="xs muted">(<%= s.file_kind %>)</span></p>
+    <% if (s.file_html) { %><details><summary class="small">Read Word document here</summary><div class="doc-view small"><%- s.file_html %></div></details><% } %><% } %>
+  <form method="post" action="/admin/submissions/<%= s.id %>/grade" class="mt-2"><%- include('partials/csrf') %>
+    <div class="grid g3"><div class="field"><label>Marks (of <%= a.max_marks %>)</label><input type="number" name="marks" min="0" max="<%= a.max_marks %>" value="<%= s.marks ?? '' %>"></div><div class="field" style="grid-column:span 2"><label>Feedback</label><textarea name="feedback" rows="2"><%= s.feedback || '' %></textarea></div></div>
+    <div class="row"><button class="btn btn-sm btn-ok" name="action" value="grade">Save marks</button><button class="btn btn-sm btn-ghost" name="action" value="return">Return for resubmission</button></div>
+  </form>
+</div>
+<% }) %>
+<% if (!subs.length) { %><div class="card muted">No submissions yet.</div><% } %>
+<%- include('partials/bottom') %>

@@ -1,0 +1,56 @@
+<%- include('partials/top') %>
+<p class="small"><a href="<%= c.id ? '/admin/courses/' + c.id : '/admin/courses' %>">← Back</a></p>
+<h1 class="mt-0"><%= c.id ? 'Edit course' : 'New course' %></h1>
+<% if (error) { %><div class="flash error"><%= error %></div><% } %>
+<form method="post" action="/admin/courses<%= c.id ? '/' + c.id : '' %>"><%- include('partials/csrf') %>
+<div class="card"><h3>Basics</h3>
+  <div class="field"><label>Title</label><input name="title" value="<%= c.title || '' %>" required maxlength="160"></div>
+  <div class="field"><label>Subtitle</label><input name="subtitle" value="<%= c.subtitle || '' %>" maxlength="300"></div>
+  <div class="grid g3">
+    <div class="field"><label>Category</label><select name="category_id"><option value="">—</option><% cats.forEach((k) => { %><option value="<%= k.id %>" <%= c.category_id === k.id ? 'selected' : '' %>><%= k.icon %> <%= k.name %></option><% }) %></select></div>
+    <div class="field"><label>Level</label><select name="level"><% ['Beginner', 'Intermediate', 'Advanced', 'All levels'].forEach((l) => { %><option <%= c.level === l ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+    <div class="field"><label>Language</label><input name="language" value="<%= c.language || '' %>"></div>
+  </div>
+  <div class="field"><label>Description</label><textarea name="description" rows="7"><%= c.description || '' %></textarea></div>
+  <div class="grid g3">
+    <div class="field"><label>What learners will achieve (one per line)</label><textarea name="outcomes" rows="5"><%= c.outcomes || '' %></textarea></div>
+    <div class="field"><label>Requirements (one per line)</label><textarea name="requirements" rows="5"><%= c.requirements || '' %></textarea></div>
+    <div class="field"><label>Who this is for (one per line)</label><textarea name="audience" rows="5"><%= c.audience || '' %></textarea></div>
+  </div>
+  <div class="grid g3">
+    <div class="field"><label>Thumbnail</label><input name="thumbnail" value="<%= c.thumbnail || '' %>" placeholder="image file name from hasanmahfuz.site or https://…"></div>
+    <div class="field"><label>Promo video</label><input name="promo_video_url" value="<%= c.promo_video_url || '' %>" placeholder="YouTube / Vimeo link"></div>
+    <div class="field"><label>Instructor</label><input name="instructor_name" value="<%= c.instructor_name || '' %>"></div>
+  </div>
+</div>
+<div class="card mt-2"><h3>Delivery & schedule</h3>
+  <div class="grid g3">
+    <div class="field"><label>Delivery mode</label><select name="delivery_mode"><option value="online" <%= c.delivery_mode === 'online' ? 'selected' : '' %>>Online (self-paced / live)</option><option value="physical" <%= c.delivery_mode === 'physical' ? 'selected' : '' %>>In-person (physical)</option><option value="hybrid" <%= c.delivery_mode === 'hybrid' ? 'selected' : '' %>>Blended (online + in-person)</option></select></div>
+    <div class="field"><label>Venue (for in-person)</label><input name="venue" value="<%= c.venue || '' %>"></div>
+    <div class="field"><label>Class schedule</label><input name="schedule_text" value="<%= c.schedule_text || '' %>" placeholder="Fri & Sat, 7–9 pm"></div>
+    <div class="field"><label>Start date</label><input type="date" name="start_date" value="<%= c.start_date || '' %>"></div>
+    <div class="field"><label>End date</label><input type="date" name="end_date" value="<%= c.end_date || '' %>"></div>
+    <div class="field"><label>Duration label</label><input name="duration_text" value="<%= c.duration_text || '' %>" placeholder="2 months · 16 classes"></div>
+    <div class="field"><label>Access days per learner</label><input type="number" min="0" name="access_days" value="<%= c.access_days || '' %>" placeholder="e.g. 60"><span class="hint">Counted from enrollment. Empty = until the end date (or no limit).</span></div>
+    <div class="field"><label>After access ends</label><select name="after_end"><option value="view_only" <%= c.after_end !== 'locked' ? 'selected' : '' %>>View-only (read, no quizzes/assignments)</option><option value="locked" <%= c.after_end === 'locked' ? 'selected' : '' %>>Locked</option></select></div>
+    <div class="field"><label>Seats</label><input type="number" min="0" name="seats" value="<%= c.seats || '' %>" placeholder="Unlimited"></div>
+  </div>
+</div>
+<div class="card mt-2"><h3>Price, completion & certificate</h3>
+  <div class="grid g3">
+    <div class="field"><label>Price (৳) — 0 = free</label><input type="number" min="0" name="price" value="<%= c.price || 0 %>"></div>
+    <div class="field"><label>Sale price (৳)</label><input type="number" min="0" name="sale_price" value="<%= c.sale_price ?? '' %>"></div>
+    <div class="field"><label>Completion threshold (%)</label><input type="number" min="1" max="100" name="completion_pct" value="<%= c.completion_pct || 100 %>"><span class="hint">Share of required materials, quizzes and assignments needed to count as complete.</span></div>
+    <div class="field"><label>Certificate rule</label><select name="cert_rule">
+      <option value="none" <%= c.cert_rule === 'none' ? 'selected' : '' %>>No certificate</option>
+      <option value="completion" <%= c.cert_rule === 'completion' ? 'selected' : '' %>>On completion</option>
+      <option value="final_quiz" <%= c.cert_rule === 'final_quiz' ? 'selected' : '' %>>On passing the final quiz</option>
+      <option value="both" <%= c.cert_rule === 'both' ? 'selected' : '' %>>Completion AND final quiz</option></select></div>
+    <div class="field"><label>Status</label><select name="status"><% ['draft', 'published', 'archived'].forEach((s) => { %><option <%= c.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select></div>
+    <div class="field"><label class="check"><input type="checkbox" name="reg_open" <%= c.reg_open ? 'checked' : '' %>> Registration open</label><label class="check"><input type="checkbox" name="featured" <%= c.featured ? 'checked' : '' %>> Featured on home page</label></div>
+  </div>
+</div>
+<button class="btn btn-orange mt-2">Save course</button>
+</form>
+<% if (c.id) { %><form class="danger-zone mt-3" method="post" action="/admin/courses/<%= c.id %>/delete" data-confirm="Delete this course and all its materials permanently?"><%- include('partials/csrf') %><button class="btn btn-sm btn-danger">Delete course</button> <span class="xs muted">Only possible when it has no active learners. Archive it otherwise.</span></form><% } %>
+<%- include('partials/bottom') %>

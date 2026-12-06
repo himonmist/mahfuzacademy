@@ -1,0 +1,10 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/users">← Learners</a></p>
+<div class="row between"><div><h1 class="mt-0"><%= u.name %></h1><p class="muted"><%= u.email %> · <%= u.phone || 'no mobile' %> · joined <%= util.fmtDate(u.created_at) %></p></div>
+<form method="post" action="/admin/users/<%= u.id %>/status" data-confirm="Change this account's status?"><%- include('partials/csrf') %><input type="hidden" name="status" value="<%= u.status === 'active' ? 'blocked' : 'active' %>"><button class="btn btn-sm <%= u.status === 'active' ? 'btn-danger' : 'btn-ok' %>"><%= u.status === 'active' ? 'Block account' : 'Unblock account' %></button></form></div>
+<div class="grid g2">
+<div class="card"><h3>Enrollments</h3><table class="t"><% enrollments.forEach((e) => { %><tr><td><a href="/admin/learners/<%= u.id %>/progress/<%= e.course_id %>"><%= e.title %></a></td><td><span class="pill"><%= e.status %></span></td><td class="xs"><%= e.expires_at ? 'until ' + e.expires_at : '' %><%= e.completed_at ? ' ✅ completed' : '' %></td></tr><% }) %><% if (!enrollments.length) { %><tr><td class="muted">None</td></tr><% } %></table></div>
+<div class="card"><h3>Orders</h3><table class="t"><% orders.forEach((o) => { %><tr><td class="mono xs"><%= o.tran_id %></td><td><%= o.title %></td><td><%= util.money(o.amount) %></td><td><span class="pill"><%= o.status %></span></td></tr><% }) %><% if (!orders.length) { %><tr><td class="muted">None</td></tr><% } %></table></div>
+</div>
+<div class="card mt-2"><h3>Recent activity</h3><ul class="small"><% activity.forEach((a) => { %><li><span class="muted"><%= util.fmtDateTime(a.created_at) %></span> · <%= a.action %> <%= a.detail || '' %> <span class="xs muted"><%= a.ip || '' %></span></li><% }) %></ul></div>
+<%- include('partials/bottom') %>

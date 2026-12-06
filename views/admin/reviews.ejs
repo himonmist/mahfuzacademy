@@ -1,0 +1,7 @@
+<%- include('partials/top') %>
+<h1 class="mt-0">Reviews</h1>
+<div class="card table-scroll"><table class="t"><tr><th>Course</th><th>Learner</th><th>Rating</th><th>Comment</th><th></th></tr>
+<% reviews.forEach((r) => { %><tr><td><%= r.title %></td><td><%= r.name %></td><td class="stars"><%= '★'.repeat(r.rating) %><%= '☆'.repeat(5 - r.rating) %></td><td class="small"><%= r.comment || '' %></td>
+<td><form method="post" action="/admin/reviews/<%= r.id %>/toggle"><%- include('partials/csrf') %><button class="btn btn-sm <%= r.status === 'visible' ? 'btn-ok' : 'btn-ghost' %>"><%= r.status === 'visible' ? 'Visible' : 'Hidden' %></button></form></td></tr><% }) %>
+<% if (!reviews.length) { %><tr><td colspan="5" class="muted">No reviews yet.</td></tr><% } %></table></div>
+<%- include('partials/bottom') %>

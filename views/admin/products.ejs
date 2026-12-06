@@ -1,0 +1,7 @@
+<%- include('partials/top') %>
+<div class="row between"><h1 class="mt-0">eBooks & course materials</h1><a class="btn btn-orange btn-sm" href="/admin/products/new">+ New product</a></div>
+<p class="muted">Buyers read these online in the protected reader with their name watermarked; files cannot be downloaded.</p>
+<div class="card table-scroll"><table class="t"><tr><th>Title</th><th>Type</th><th>Price</th><th>Owners</th><th>Status</th><th></th></tr>
+<% products.forEach((p) => { %><tr><td><b><%= p.title %></b><br><span class="xs muted"><%= p.author %></span></td><td><%= p.kind %></td><td><%= util.money(price(p)) %><% if (p.sale_price !== null && p.sale_price !== undefined) { %> <s class="xs muted"><%= util.money(p.price) %></s><% } %></td><td><%= p.owners %></td><td><span class="pill <%= p.status === 'published' ? 'green' : '' %>"><%= p.status %></span></td><td><a class="btn btn-sm btn-ghost" href="/admin/products/<%= p.id %>/edit">Edit</a></td></tr><% }) %>
+<% if (!products.length) { %><tr><td colspan="6" class="muted">No products yet.</td></tr><% } %></table></div>
+<%- include('partials/bottom') %>

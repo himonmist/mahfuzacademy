@@ -1,0 +1,21 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
+<div class="row between"><h1 class="mt-0">Learners</h1><a class="btn btn-sm btn-ghost" href="/admin/courses/<%= c.id %>/learners.csv">⬇ Export CSV</a></div>
+<form class="card row" method="post" action="/admin/courses/<%= c.id %>/learners/add"><%- include('partials/csrf') %><b>Enroll someone:</b><input name="email" type="email" placeholder="email" required style="max-width:240px"><input name="name" placeholder="name (for new accounts)" style="max-width:220px"><button class="btn btn-sm btn-teal">Enroll</button></form>
+<div class="card mt-2 table-scroll"><table class="t"><tr><th>Learner</th><th>Status</th><th>Progress</th><th>Access</th><th>Certificate</th><th>Actions</th></tr>
+<% rows.forEach((r) => { %><tr>
+  <td><a href="/admin/learners/<%= r.user_id %>/progress/<%= c.id %>"><b><%= r.name %></b></a><br><span class="xs muted"><%= r.email %><%= r.phone ? ' · ' + r.phone : '' %></span></td>
+  <td><span class="pill <%= r.status === 'active' ? 'green' : r.status === 'pending' ? 'orange' : '' %>"><%= r.status %></span><br><span class="xs muted"><%= r.source %></span></td>
+  <td><% if (r.progress) { %><div class="bar" style="width:120px"><i style="width:<%= r.progress.pct %>%"></i></div><span class="xs"><%= r.progress.pct %>%<%= r.completed_at ? ' ✅' : '' %></span><% } else { %>—<% } %></td>
+  <td class="xs">since <%= util.fmtDate(r.enrolled_at) %><br><%= r.expires_at ? 'until ' + r.expires_at + (r.expires_at < today ? ' (view-only)' : '') : 'no expiry' %></td>
+  <td class="xs"><% if (r.cert_uid) { %><a href="/admin/certificates/<%= r.cert_uid %>.pdf" target="_blank" rel="noopener" class="mono"><%= r.cert_uid %></a> <span class="pill <%= r.cert_status === 'active' ? 'green' : 'red' %>"><%= r.cert_status %></span><% } else { %>—<% } %></td>
+  <td><details><summary class="small">Manage</summary>
+    <form method="post" action="/admin/enrollments/<%= r.id %>" class="mt-1"><%- include('partials/csrf') %>
+      <% if (r.status !== 'active') { %><button class="btn btn-sm btn-ok" name="action" value="activate">Activate</button><% } else { %><button class="btn btn-sm btn-ghost" name="action" value="cancel">Cancel</button><% } %>
+      <button class="btn btn-sm" name="action" value="certificate"><%= r.cert_uid ? 'Re-issue' : 'Issue' %> certificate</button>
+      <% if (r.cert_uid && r.cert_status === 'active') { %><button class="btn btn-sm btn-danger" name="action" value="revoke">Revoke certificate</button><% } %>
+    </form>
+    <form method="post" action="/admin/enrollments/<%= r.id %>" class="row mt-1" style="gap:.3rem"><%- include('partials/csrf') %><input type="hidden" name="action" value="extend"><input type="date" name="expires_at" value="<%= r.expires_at || '' %>" style="max-width:160px"><button class="btn btn-sm btn-ghost">Set access end</button></form>
+  </details></td></tr><% }) %>
+<% if (!rows.length) { %><tr><td colspan="6" class="muted">No learners yet.</td></tr><% } %></table></div>
+<%- include('partials/bottom') %>

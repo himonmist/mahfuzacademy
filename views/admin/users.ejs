@@ -1,0 +1,7 @@
+<%- include('partials/top') %>
+<h1 class="mt-0">Learners</h1>
+<form class="row" method="get" action="/admin/users"><input name="q" value="<%= q %>" placeholder="Search name, email or mobile" style="max-width:340px"><button class="btn btn-sm">Search</button></form>
+<div class="card mt-2 table-scroll"><table class="t"><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Courses</th><th>Joined</th><th>Last login</th><th>Status</th></tr>
+<% users.forEach((u) => { %><tr><td><a href="/admin/users/<%= u.id %>"><b><%= u.name %></b></a></td><td><%= u.email %></td><td><%= u.phone || '—' %></td><td><%= u.courses %></td><td><%= util.fmtDate(u.created_at) %></td><td><%= u.last_login_at ? util.fmtDateTime(u.last_login_at) : '—' %></td><td><span class="pill <%= u.status === 'active' ? 'green' : 'red' %>"><%= u.status %></span></td></tr><% }) %>
+<% if (!users.length) { %><tr><td colspan="7" class="muted">No learners found.</td></tr><% } %></table></div>
+<%- include('partials/bottom') %>

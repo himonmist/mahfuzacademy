@@ -1,0 +1,11 @@
+<%- include('partials/top') %>
+<h1 class="mt-0">Categories</h1>
+<div class="grid g2">
+<form class="card" method="post" action="/admin/categories"><%- include('partials/csrf') %><h3>Add category</h3>
+  <div class="field"><label>Name</label><input name="name" required maxlength="60"></div>
+  <div class="grid g3"><div class="field"><label>Icon</label><input name="icon" maxlength="8" value="✨"></div><div class="field"><label>Colour</label><input name="color" type="color" value="#0E7C86"></div><div class="field"><label>Order</label><input name="position" type="number" value="0"></div></div>
+  <button class="btn btn-teal">Add</button></form>
+<div class="card"><% cats.forEach((c) => { %><div class="row between" style="padding:.5rem 0;border-bottom:1px dashed var(--line)"><span><span class="pill" style="background:<%= c.color %>22;color:<%= c.color %>"><%= c.icon %> <%= c.name %></span></span>
+  <form method="post" action="/admin/categories/<%= c.id %>/delete" data-confirm="Delete this category? Courses keep working but lose the label."><%- include('partials/csrf') %><button class="btn btn-sm btn-ghost">Delete</button></form></div><% }) %></div>
+</div>
+<%- include('partials/bottom') %>

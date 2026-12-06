@@ -1,0 +1,11 @@
+<%- include('partials/top') %>
+<div class="row between"><h1 class="mt-0">Courses</h1><a class="btn btn-orange btn-sm" href="/admin/courses/new">+ New course</a></div>
+<div class="card table-scroll"><table class="t"><tr><th>Course</th><th>Mode</th><th>Dates</th><th>Price</th><th>Modules</th><th>Learners</th><th>Status</th></tr>
+<% courses.forEach((c) => { %><tr>
+  <td><a href="/admin/courses/<%= c.id %>"><b><%= c.title %></b></a><br><span class="xs muted"><%= c.category || 'No category' %></span></td>
+  <td><span class="pill <%= c.delivery_mode === 'online' ? 'teal' : c.delivery_mode === 'physical' ? 'orange' : 'violet' %>"><%= { online: 'Online', physical: 'In-person', hybrid: 'Blended' }[c.delivery_mode] %></span></td>
+  <td class="small"><%= util.fmtRange(c.start_date, c.end_date) || 'Self-paced' %></td>
+  <td><%= util.money(price(c)) %></td><td><%= c.modules %></td><td><%= c.learners %><%= c.seats ? ' / ' + c.seats : '' %></td>
+  <td><span class="pill <%= c.status === 'published' ? 'green' : '' %>"><%= c.status %></span><%= c.featured ? ' ⭐' : '' %></td></tr><% }) %>
+<% if (!courses.length) { %><tr><td colspan="7" class="muted">No courses yet. Create your first one!</td></tr><% } %></table></div>
+<%- include('partials/bottom') %>

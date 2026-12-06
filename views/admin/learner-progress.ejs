@@ -1,0 +1,14 @@
+<%- include('partials/top') %>
+<% const ico = { pdf: '📄', video: '🎬', doc: '📝', embed: '▶️', text: '📖', link: '🔗' }; %>
+<p class="small"><a href="/admin/courses/<%= c.id %>/learners">← Learners</a></p>
+<h1 class="mt-0"><%= u.name %></h1>
+<p class="muted"><%= u.email %> · <%= c.title %></p>
+<div class="grid g3"><div class="kpi"><b><%= cur.progress.pct %>%</b><span><%= cur.progress.completed %> of <%= cur.progress.total %> required steps</span></div><div class="kpi" style="--c:var(--orange)"><b><%= cur.hasFinal ? (cur.finalPassed ? 'Passed' : 'Not yet') : '—' %></b><span>Final quiz</span></div><div class="kpi" style="--c:var(--violet)"><b><%= attempts.length %></b><span>Quiz attempts</span></div></div>
+<% cur.sections.forEach((s) => { %><div class="mod-card mt-2"><div class="mh"><b><%= s.day_no ? 'Day ' + s.day_no + ' · ' : '' %><%= s.title %></b></div><div class="ml">
+  <% s.entries.forEach((e) => { %><div class="li"><span><%= e.done ? '✅' : '⬜' %></span><span><%= e.type === 'item' ? ico[e.kind] : e.type === 'quiz' ? '❓' : '✍️' %></span><span class="grow"><%= e.title %></span>
+    <% if (e.type === 'quiz') { %><span class="xs"><%= e.best !== null ? 'best ' + e.best + '%' : 'not attempted' %> · <%= e.attempts %> attempt(s)</span><% } %>
+    <% if (e.type === 'assignment') { %><span class="xs"><%= e.submission ? e.submission.status + (e.submission.marks !== null ? ' · ' + e.submission.marks + '/' + e.maxMarks : '') : 'not submitted' %></span><% if (e.submission) { %> <a class="xs" href="/admin/assignments/<%= e.id %>/submissions">open</a><% } %><% } %>
+  </div><% }) %></div></div><% }) %>
+<div class="card mt-2"><h3>Quiz attempts</h3><table class="t"><tr><th>Quiz</th><th>Started</th><th>Score</th><th>Status</th><th>Events</th></tr>
+<% attempts.forEach((a) => { %><tr><td><a href="/admin/quizzes/<%= a.quiz_id %>/attempts"><%= a.title %></a></td><td class="xs"><%= util.fmtDateTime(a.started_at) %></td><td><%= a.pct ?? '—' %>%</td><td><%= a.status %></td><td><%= a.violations %></td></tr><% }) %></table></div>
+<%- include('partials/bottom') %>

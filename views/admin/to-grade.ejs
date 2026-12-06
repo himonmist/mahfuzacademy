@@ -1,0 +1,6 @@
+<%- include('partials/top') %>
+<h1 class="mt-0">Submissions to grade</h1>
+<div class="card table-scroll"><table class="t"><tr><th>Submitted</th><th>Learner</th><th>Assignment</th><th>Course</th><th></th></tr>
+<% subs.forEach((s) => { %><tr><td class="xs"><%= util.fmtDateTime(s.submitted_at) %></td><td><%= s.name %></td><td><%= s.title %></td><td><%= s.course %></td><td><a class="btn btn-sm btn-orange" href="/admin/assignments/<%= s.assignment_id %>/submissions#s<%= s.id %>">Grade</a></td></tr><% }) %>
+<% if (!subs.length) { %><tr><td colspan="5" class="muted">All caught up 🎉</td></tr><% } %></table></div>
+<%- include('partials/bottom') %>

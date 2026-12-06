@@ -1,0 +1,5 @@
+<%- include('partials/top') %>
+<h1 class="mt-0">Activity log</h1>
+<div class="card table-scroll"><table class="t"><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th><th>IP</th></tr>
+<% rows.forEach((r) => { %><tr><td class="xs"><%= util.fmtDateTime(r.created_at) %></td><td><span class="pill <%= r.actor_type === 'admin' ? 'violet' : 'teal' %>"><%= r.actor_type %></span> <%= r.actor_label || '' %></td><td class="mono xs"><%= r.action %></td><td class="small"><%= r.detail || '' %></td><td class="mono xs"><%= r.ip || '' %></td></tr><% }) %></table></div>
+<%- include('partials/bottom') %>

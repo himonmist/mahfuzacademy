@@ -1,0 +1,27 @@
+<%- include('../../partials/head', { bare: true, flash: null, bodyClass: 'admin-body' }) %>
+<div class="admin">
+  <aside class="admin-side">
+    <a class="logo" href="/admin"><span class="logo-mark"><span>M</span></span><span>Mahfuz<b>Academy</b></span></a>
+    <div class="grp">Overview</div>
+    <a href="/admin" class="<%= path === '/' ? 'on' : '' %>">📊 Dashboard</a>
+    <div class="grp">Teaching</div>
+    <a href="/admin/courses" class="<%= /^\/(courses|modules|items|quizzes|assignments|learners)/.test(path) ? 'on' : '' %>">🎓 Courses</a>
+    <a href="/admin/submissions" class="<%= path === '/submissions' ? 'on' : '' %>">📝 To grade</a>
+    <a href="/admin/certificates" class="<%= path.startsWith('/certificates') ? 'on' : '' %>">🏅 Certificates</a>
+    <a href="/admin/categories" class="<%= path.startsWith('/categories') ? 'on' : '' %>">🏷️ Categories</a>
+    <div class="grp">Sales</div>
+    <a href="/admin/orders" class="<%= path.startsWith('/orders') ? 'on' : '' %>">💳 Orders & payments</a>
+    <a href="/admin/products" class="<%= path.startsWith('/products') ? 'on' : '' %>">📚 eBooks & materials</a>
+    <a href="/admin/coupons" class="<%= path.startsWith('/coupons') ? 'on' : '' %>">🎟️ Coupons</a>
+    <div class="grp">People</div>
+    <a href="/admin/users" class="<%= path.startsWith('/users') ? 'on' : '' %>">👥 Learners</a>
+    <a href="/admin/reviews" class="<%= path.startsWith('/reviews') ? 'on' : '' %>">⭐ Reviews</a>
+    <div class="grp">System</div>
+    <a href="/admin/settings" class="<%= path.startsWith('/settings') ? 'on' : '' %>">⚙️ Settings</a>
+    <a href="/admin/activity" class="<%= path.startsWith('/activity') ? 'on' : '' %>">🧾 Activity log</a>
+    <a href="/admin/emails" class="<%= path.startsWith('/emails') ? 'on' : '' %>">✉️ Email outbox</a>
+    <a href="/" target="_blank" rel="noopener">↗ View site</a>
+    <form method="post" action="/admin/logout" style="padding:.8rem 1.2rem"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-light" type="submit">Log out (<%= admin.name %>)</button></form>
+  </aside>
+  <main class="admin-main">
+  <% if (locals.flash) { %><div class="flash <%= flash.type %>" role="status"><%= flash.msg %></div><% } %>

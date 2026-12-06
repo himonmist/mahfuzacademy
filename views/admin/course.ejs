@@ -1,0 +1,68 @@
+<%- include('partials/top') %>
+<% const ico = { pdf: '📄', video: '🎬', doc: '📝', embed: '▶️', text: '📖', link: '🔗' }; %>
+<p class="small"><a href="/admin/courses">← Courses</a></p>
+<div class="row between">
+  <div><h1 class="mt-0"><%= c.title %></h1><p class="muted"><span class="pill <%= c.status === 'published' ? 'green' : '' %>"><%= c.status %></span> · <%= { online: 'Online', physical: 'In-person', hybrid: 'Blended' }[c.delivery_mode] %> · <%= util.money(price(c)) %> · completion at <%= c.completion_pct %>% · certificate: <%= c.cert_rule %></p></div>
+  <div class="row"><a class="btn btn-sm btn-ghost" href="/admin/courses/<%= c.id %>/edit">Edit details</a><a class="btn btn-sm btn-teal" href="/admin/courses/<%= c.id %>/learners">Learners (<%= stats.learners %>)</a><a class="btn btn-sm btn-ghost" href="/learn/<%= c.id %>" target="_blank" rel="noopener">Preview as learner ↗</a><a class="btn btn-sm btn-ghost" href="/courses/<%= c.slug %>" target="_blank" rel="noopener">Sales page ↗</a></div>
+</div>
+<div class="grid g4 mt-2">
+  <div class="kpi"><b><%= stats.learners %></b><span>Active learners</span></div>
+  <div class="kpi" style="--c:var(--green)"><b><%= stats.completed %></b><span>Completed</span></div>
+  <div class="kpi" style="--c:var(--orange)"><b><%= stats.to_grade %></b><span>To grade</span></div>
+  <div class="kpi" style="--c:var(--violet)"><b><%= stats.certs %></b><span>Certificates</span></div>
+</div>
+
+<h2 class="mt-3">Curriculum</h2>
+<p class="muted small">A module is visible to learners when it is <b>open</b> and its release date (if any) has arrived. Mark each material, quiz and assignment required or optional.</p>
+<% cur.sections.forEach((s, si) => { %>
+<div class="mod-card" id="m<%= s.id || 'final' %>">
+  <div class="mh">
+    <div><% if (s.day_no) { %><span class="daytag">Day <%= s.day_no %></span> <% } %><b><%= s.title %></b>
+      <% if (s.id) { %> <span class="pill <%= s.is_open && (!s.release_at || s.release_at <= today) ? 'green' : 'orange' %>"><%= !s.is_open ? 'Closed' : s.release_at && s.release_at > today ? 'Opens ' + s.release_at : 'Open' %></span><% } %></div>
+    <% if (s.id) { %><div class="row" style="gap:.3rem">
+      <form method="post" action="/admin/modules/<%= s.id %>/toggle"><%- include('partials/csrf') %><button class="btn btn-sm <%= s.is_open ? 'btn-ghost' : 'btn-ok' %>"><%= s.is_open ? 'Close' : 'Open now' %></button></form>
+      <form method="post" action="/admin/modules/<%= s.id %>/move"><%- include('partials/csrf') %><input type="hidden" name="dir" value="up"><button class="icon-btn" aria-label="Move up">↑</button></form>
+      <form method="post" action="/admin/modules/<%= s.id %>/move"><%- include('partials/csrf') %><input type="hidden" name="dir" value="down"><button class="icon-btn" aria-label="Move down">↓</button></form>
+    </div><% } %>
+  </div>
+  <div class="ml">
+    <% s.entries.forEach((e) => { %>
+      <div class="li">
+        <span><%= e.type === 'item' ? ico[e.kind] : e.type === 'quiz' ? (e.isFinal ? '🏁' : '❓') : '✍️' %></span>
+        <span class="grow"><%= e.title %> <span class="xs muted"><%= e.type === 'item' ? e.kind : e.type === 'quiz' ? (e.isFinal ? 'final quiz' : 'quiz') + ' · ' + e.timeLimit + ' min · pass ' + e.passPct + '%' : 'assignment · ' + e.maxMarks + ' marks' %></span></span>
+        <% if (!e.required) { %><span class="pill">optional</span><% } %><% if (e.preview) { %><span class="pill lime">free preview</span><% } %><% if (!e.published) { %><span class="pill orange">hidden</span><% } %>
+        <% if (e.type === 'item') { %><a class="btn btn-sm btn-ghost" href="/admin/items/<%= e.id %>/edit">Edit</a><% } %>
+        <% if (e.type === 'quiz') { %><a class="btn btn-sm btn-ghost" href="/admin/quizzes/<%= e.id %>">Questions & settings</a><a class="btn btn-sm btn-ghost" href="/admin/quizzes/<%= e.id %>/attempts">Attempts</a><% } %>
+        <% if (e.type === 'assignment') { %><a class="btn btn-sm btn-ghost" href="/admin/assignments/<%= e.id %>/edit">Edit</a><a class="btn btn-sm btn-ghost" href="/admin/assignments/<%= e.id %>/submissions">Submissions</a><% } %>
+      </div>
+    <% }) %>
+    <% if (!s.entries.length) { %><p class="muted small">Nothing here yet.</p><% } %>
+    <div class="row mt-1" style="gap:.4rem">
+      <a class="btn btn-sm btn-teal" href="/admin/courses/<%= c.id %>/items/new<%= s.id ? '?module=' + s.id : '' %>">+ Material</a>
+      <a class="btn btn-sm btn-orange" href="/admin/courses/<%= c.id %>/quizzes/new<%= s.id ? '?module=' + s.id : '?final=1' %>">+ Quiz</a>
+      <a class="btn btn-sm" href="/admin/courses/<%= c.id %>/assignments/new<%= s.id ? '?module=' + s.id : '' %>">+ Assignment</a>
+    </div>
+    <% if (s.id) { %>
+    <details class="mt-2"><summary class="small">Edit module</summary>
+      <form method="post" action="/admin/modules/<%= s.id %>" class="mt-1"><%- include('partials/csrf') %>
+        <div class="grid g3"><div class="field"><label>Title</label><input name="title" value="<%= s.title %>"></div><div class="field"><label>Day no.</label><input type="number" min="0" name="day_no" value="<%= s.day_no ?? '' %>"></div><div class="field"><label>Release date</label><input type="date" name="release_at" value="<%= s.release_at || '' %>"></div></div>
+        <div class="field"><label>Description</label><textarea name="description" rows="2"><%= s.description || '' %></textarea></div>
+        <label class="check"><input type="checkbox" name="is_open" <%= s.is_open ? 'checked' : '' %>> Open</label>
+        <button class="btn btn-sm">Save module</button>
+      </form>
+      <form method="post" action="/admin/modules/<%= s.id %>/delete" data-confirm="Delete this module and its materials?" class="mt-1"><%- include('partials/csrf') %><button class="btn btn-sm btn-danger">Delete module</button></form>
+    </details><% } %>
+  </div>
+</div>
+<% }) %>
+<div class="grid g2">
+<form class="card" method="post" action="/admin/courses/<%= c.id %>/modules"><%- include('partials/csrf') %><h3>+ Add module / day</h3>
+  <div class="grid g3"><div class="field"><label>Title</label><input name="title" required placeholder="Day 1 · Getting started"></div><div class="field"><label>Day no.</label><input type="number" min="0" name="day_no" value="<%= cur.sections.filter((s) => s.id).length + 1 %>"></div><div class="field"><label>Release date</label><input type="date" name="release_at"></div></div>
+  <div class="field"><label>Description</label><textarea name="description" rows="2"></textarea></div>
+  <label class="check"><input type="checkbox" name="is_open"> Open immediately</label>
+  <button class="btn btn-teal">Add module</button></form>
+<div class="card" id="announcements"><h3>📣 Announcements</h3>
+  <form method="post" action="/admin/courses/<%= c.id %>/announcements"><%- include('partials/csrf') %><div class="field"><input name="title" placeholder="Title" required></div><div class="field"><textarea name="body" rows="3" placeholder="Message for all learners" required></textarea></div><button class="btn btn-sm btn-orange">Post</button></form>
+  <% announcements.forEach((a) => { %><div class="mt-2" style="border-top:1px dashed var(--line);padding-top:.5rem"><b><%= a.title %></b> <span class="xs muted"><%= util.fmtDate(a.created_at) %></span><p class="small"><%= a.body %></p><form method="post" action="/admin/announcements/<%= a.id %>/delete"><%- include('partials/csrf') %><button class="link-btn xs">Delete</button></form></div><% }) %>
+</div></div>
+<%- include('partials/bottom') %>

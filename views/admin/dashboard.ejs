@@ -1,0 +1,20 @@
+<%- include('partials/top') %>
+<div class="row between"><h1 class="mt-0">Assalamu alaikum, <%= admin.name.split(' ')[0] %> 👋</h1><div class="row"><a class="btn btn-sm btn-orange" href="/admin/courses/new">+ New course</a><a class="btn btn-sm btn-teal" href="/admin/products/new">+ New eBook</a></div></div>
+<div class="grid g4 mt-2">
+  <div class="kpi" style="--c:var(--teal)"><b><%= stats.users %></b><span>Registered learners</span></div>
+  <div class="kpi" style="--c:var(--orange)"><b><%= stats.enrollments %></b><span>Active enrollments</span></div>
+  <div class="kpi" style="--c:var(--violet)"><b><%= util.money(Number(stats.revenue)) %></b><span>Revenue (30 days: <%= util.money(Number(stats.revenue30)) %>)</span></div>
+  <div class="kpi" style="--c:var(--pink)"><b><%= stats.courses %></b><span>Published courses</span></div>
+  <a class="kpi" href="/admin/orders?status=review" style="--c:var(--lime)"><b><%= stats.to_verify %></b><span>bKash/Nagad payments to verify</span></a>
+  <a class="kpi" href="/admin/submissions" style="--c:var(--sky)"><b><%= stats.to_grade %></b><span>Assignments to grade</span></a>
+  <div class="kpi" style="--c:var(--green)"><b><%= stats.certs %></b><span>Certificates issued</span></div>
+  <div class="kpi" style="--c:var(--red)"><b><%= stats.flagged %></b><span>Quiz attempts with integrity events (7 days)</span></div>
+</div>
+<div class="grid g2 mt-3">
+  <div class="card"><h3>Latest orders</h3><div class="table-scroll"><table class="t"><tr><th>Learner</th><th>Item</th><th>Amount</th><th>Status</th></tr>
+    <% orders.forEach((o) => { %><tr><td><%= o.name %></td><td><%= o.title %></td><td><%= util.money(o.amount) %></td><td><span class="pill <%= o.status === 'paid' ? 'green' : o.status === 'review' ? 'orange' : '' %>"><%= o.status %></span></td></tr><% }) %>
+    <% if (!orders.length) { %><tr><td colspan="4" class="muted">No orders yet.</td></tr><% } %></table></div></div>
+  <div class="card"><h3>Most popular courses</h3><% top.forEach((t) => { %><div class="row between" style="padding:.4rem 0;border-bottom:1px dashed var(--line)"><a href="/admin/courses/<%= t.id %>"><%= t.title %></a><span class="pill teal"><%= t.n %> learners</span></div><% }) %>
+    <h3 class="mt-3">Recent activity</h3><ul class="small"><% activity.forEach((a) => { %><li><span class="muted"><%= util.fmtDateTime(a.created_at) %></span> · <b><%= a.actor_label || a.actor_type %></b> <%= a.action %> <%= a.detail || '' %></li><% }) %></ul></div>
+</div>
+<%- include('partials/bottom') %>

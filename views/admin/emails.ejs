@@ -1,0 +1,6 @@
+<%- include('partials/top') %>
+<h1 class="mt-0">Email outbox</h1>
+<p class="muted">Every email the academy sends is recorded here. Without SMTP settings, emails are only stored (status "logged").</p>
+<div class="card table-scroll"><table class="t"><tr><th>When</th><th>To</th><th>Subject</th><th>Status</th></tr>
+<% rows.forEach((r) => { %><tr><td class="xs"><%= util.fmtDateTime(r.created_at) %></td><td><%= r.to_email %></td><td><a href="/admin/emails/<%= r.id %>"><%= r.subject %></a></td><td><span class="pill <%= r.status === 'sent' ? 'green' : r.status === 'failed' ? 'red' : '' %>"><%= r.status %></span><% if (r.error) { %><br><span class="xs muted"><%= r.error %></span><% } %></td></tr><% }) %></table></div>
+<%- include('partials/bottom') %>

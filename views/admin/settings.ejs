@@ -1,0 +1,27 @@
+<%- include('partials/top') %>
+<h1 class="mt-0">Settings</h1>
+<% const labels = { bkash_number: 'bKash merchant/personal number', nagad_number: 'Nagad number', payment_note: 'Manual payment instructions', contact_email: 'Contact email', contact_phone: 'Contact phone', contact_address: 'Address', cert_signer_title: 'Certificate signer title', hero_title: 'Home page headline', hero_subtitle: 'Home page sub-headline', facebook_url: 'Facebook URL', linkedin_url: 'LinkedIn URL', youtube_url: 'YouTube URL' }; %>
+<div class="grid g2">
+<form class="card" method="post" action="/admin/settings"><%- include('partials/csrf') %><h3>Site & payments</h3>
+  <% keys.forEach((k) => { %><div class="field"><label for="<%= k %>"><%= labels[k] || k %></label><% if (['payment_note', 'hero_subtitle'].includes(k)) { %><textarea id="<%= k %>" name="<%= k %>" rows="3"><%= site[k] || '' %></textarea><% } else { %><input id="<%= k %>" name="<%= k %>" value="<%= site[k] || '' %>"><% } %></div><% }) %>
+  <button class="btn btn-orange">Save settings</button></form>
+<div>
+  <div class="card"><h3>System check</h3><table class="t">
+    <tr><td>Database</td><td><%= diag.db %></td></tr>
+    <tr><td>SSLCommerz</td><td><span class="pill <%= diag.sslcz === 'Live' ? 'green' : diag.sslcz === 'Sandbox' ? 'orange' : 'red' %>"><%= diag.sslcz %></span></td></tr>
+    <tr><td>Email (SMTP)</td><td><%= diag.smtp ? '✅ configured' : '⚠️ not configured — emails are kept in the outbox' %></td></tr>
+    <tr><td>HTTPS</td><td><%= diag.https ? '✅' : '⚠️ request was not HTTPS' %></td></tr>
+    <tr><td>Your IP</td><td class="mono xs"><%= diag.ip %></td></tr>
+    <tr><td>Max upload</td><td><%= diag.maxUpload %> MB</td></tr></table></div>
+  <form class="card mt-2" method="post" action="/admin/settings/password"><%- include('partials/csrf') %><h3>Change my password</h3>
+    <div class="field"><label>Current password</label><input type="password" name="current_password" required autocomplete="current-password"></div>
+    <div class="field"><label>New password (10+ characters)</label><input type="password" name="new_password" minlength="10" required autocomplete="new-password"></div>
+    <button class="btn btn-teal">Change password</button></form>
+  <form class="card mt-2" method="post" action="/admin/settings/admins"><%- include('partials/csrf') %><h3>Admins</h3>
+    <ul class="small"><% admins.forEach((a) => { %><li><b><%= a.name %></b> · <%= a.email %></li><% }) %></ul>
+    <div class="field"><label>Name</label><input name="name" required></div>
+    <div class="field"><label>Email</label><input name="email" type="email" required></div>
+    <div class="field"><label>Temporary password (10+)</label><input name="password" type="password" minlength="10" required autocomplete="new-password"></div>
+    <button class="btn btn-sm">Add admin</button></form>
+</div></div>
+<%- include('partials/bottom') %>

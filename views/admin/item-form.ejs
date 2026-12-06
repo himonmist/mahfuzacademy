@@ -1,0 +1,21 @@
+<%- include('partials/top') %>
+<p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
+<h1 class="mt-0"><%= it.id ? 'Edit material' : 'Add material' %></h1>
+<% if (error) { %><div class="flash error"><%= error %></div><% } %>
+<form class="card" method="post" enctype="multipart/form-data" action="<%= it.id ? '/admin/items/' + it.id : '/admin/courses/' + c.id + '/items' %>?_csrf=<%= csrf %>">
+  <div class="grid g2">
+    <div class="field"><label>Title</label><input name="title" value="<%= it.title || '' %>" required maxlength="200"></div>
+    <div class="field"><label>Module / day</label><select name="module_id"><option value="">— Course level —</option><% modules.forEach((m) => { %><option value="<%= m.id %>" <%= Number(it.module_id) === m.id ? 'selected' : '' %>><%= m.day_no ? 'Day ' + m.day_no + ' · ' : '' %><%= m.title %></option><% }) %></select></div>
+    <div class="field"><label>Type</label><select name="kind" id="kind">
+      <% [['pdf', '📄 PDF (protected viewer)'], ['video', '🎬 Video upload (small files)'], ['embed', '▶️ Video link (YouTube unlisted / Vimeo / Bunny)'], ['doc', '📝 Word document (.docx)'], ['text', '📖 Text lesson'], ['link', '🔗 External link']].forEach(([k, l]) => { %><option value="<%= k %>" <%= it.kind === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+    <div class="field"><label>Duration (minutes)</label><input type="number" min="0" name="duration_min" value="<%= it.duration_min || '' %>"></div>
+  </div>
+  <div class="field" data-kinds="pdf video doc"><label>File <%= file ? '(choose to replace)' : '' %></label><input type="file" name="file" accept=".pdf,.docx,video/mp4,video/webm"><% if (file) { %><span class="hint">Current: <%= file.name %> · <%= Math.round(file.size_bytes / 1024) %> KB</span><% } %><span class="hint">Learners can only view in the browser: no download button, watermarked with their name. For long videos use a video link instead.</span></div>
+  <div class="field" data-kinds="embed link"><label>URL</label><input name="url" value="<%= it.url || '' %>" placeholder="https://…"></div>
+  <div class="field" data-kinds="text"><label>Lesson text (simple HTML allowed)</label><textarea name="body" rows="12"><%= it.body || '' %></textarea></div>
+  <div class="field"><label>Short description</label><textarea name="description" rows="2"><%= it.description || '' %></textarea></div>
+  <div class="row"><label class="check"><input type="checkbox" name="required" <%= it.required ? 'checked' : '' %>> Required for completion</label><label class="check"><input type="checkbox" name="is_preview" <%= it.is_preview ? 'checked' : '' %>> Free preview</label><label class="check"><input type="checkbox" name="published" <%= it.published ? 'checked' : '' %>> Published</label></div>
+  <button class="btn btn-orange mt-2">Save material</button>
+</form>
+<% if (it.id) { %><form class="mt-2" method="post" action="/admin/items/<%= it.id %>/delete" data-confirm="Delete this material?"><%- include('partials/csrf') %><button class="btn btn-sm btn-danger">Delete</button></form><% } %>
+<%- include('partials/bottom') %>
