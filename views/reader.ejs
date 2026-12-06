@@ -11,6 +11,6 @@
     <% } else { %><div class="doc-view"><p>The file for this title is being prepared.</p></div><% } %>
   </div>
 </div></main>
-<script src="/js/learn.js?v=1" nonce="<%= nonce %>"></script>
-<% if (file) { %><script type="module" src="/js/pdf-viewer.js?v=1" nonce="<%= nonce %>"></script><% } %>
+<script src="/js/learn.js?v=<%= assetV %>" nonce="<%= nonce %>"></script>
+<% if (file) { %><script type="module" src="/js/pdf-viewer.js?v=<%= assetV %>" nonce="<%= nonce %>"></script><% } %>
 <%- include('partials/foot') %>

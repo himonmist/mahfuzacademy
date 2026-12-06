@@ -12,6 +12,6 @@
   </div>
   <div class="card mt-3 row between"><span>Like it? Enroll to unlock the full course.</span><a class="btn btn-orange" href="/courses/<%= item.course_slug %>#buy">See course</a></div>
 </div></main>
-<script src="/js/learn.js?v=1" nonce="<%= nonce %>"></script>
-<% if (file && file.kind === 'pdf' && !embed) { %><script type="module" src="/js/pdf-viewer.js?v=1" nonce="<%= nonce %>"></script><% } %>
+<script src="/js/learn.js?v=<%= assetV %>" nonce="<%= nonce %>"></script>
+<% if (file && file.kind === 'pdf' && !embed) { %><script type="module" src="/js/pdf-viewer.js?v=<%= assetV %>" nonce="<%= nonce %>"></script><% } %>
 <%- include('partials/foot') %>

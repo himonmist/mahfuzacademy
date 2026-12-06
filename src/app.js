@@ -13,6 +13,8 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 app.set('trust proxy', /^\d+$/.test(process.env.TRUST_PROXY || '') ? Number(process.env.TRUST_PROXY) : 1);
 app.disable('x-powered-by');
+// Changes on every deploy/restart so browsers fetch the new CSS/JS instead of a cached copy.
+app.locals.assetV = process.env.ASSET_VERSION || Date.now().toString(36);
 
 const PROD = process.env.NODE_ENV === 'production';
 if (PROD && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
