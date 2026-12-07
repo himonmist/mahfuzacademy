@@ -2,7 +2,7 @@
 /** Course reports: Training Calendar and Synopsis as Excel, filled from the course and saved report details. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const ExcelJS = require('exceljs');
+const { unzip } = require('../src/xlsx');
 const { start, stop, Client, adminLogin, png } = require('./helpers');
 const db = require('../src/db');
 const reports = require('../src/reports');
@@ -29,11 +29,22 @@ async function open(kind) {
   assert.equal(r.status, 200, kind);
   assert.match(r.headers.get('content-type'), /spreadsheetml/);
   assert.match(r.headers.get('content-disposition'), /attachment; filename=".*\.xlsx"/);
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(Buffer.isBuffer(r.text) ? r.text : Buffer.from(await r.raw.arrayBuffer()));
-  return wb;
+  return readXlsx(Buffer.isBuffer(r.text) ? r.text : Buffer.from(await r.raw.arrayBuffer()));
 }
-const textOf = (ws) => { const out = []; ws.eachRow((row) => row.eachCell((c) => { const v = c.value; out.push(v && v.richText ? v.richText.map((t) => t.text).join('') : String(v ?? '')); })); return out.join(' | '); };
+/** Sheet names, cell text and picture count from an .xlsx, read with the zip reader. */
+function readXlsx(buf) {
+  const files = unzip(buf);
+  const wbXml = files['xl/workbook.xml'].toString();
+  const names = [...wbXml.matchAll(/<sheet name="([^"]+)"/g)].map((m) => m[1]);
+  const worksheets = names.map((name, i) => {
+    const x = files[`xl/worksheets/sheet${i + 1}.xml`].toString();
+    const text = [...x.matchAll(/<is>([\s\S]*?)<\/is>/g)].map((m) => [...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((t) => t[1]).join('')).map((t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+    const drawing = files[`xl/drawings/drawing${i + 1}.xml`];
+    return { name, text, x, images: drawing ? (drawing.toString().match(/<xdr:pic>/g) || []).length : 0 };
+  });
+  return { worksheets, files };
+}
+const textOf = (ws) => ws.text.join(' | ');
 
 test('report data comes from the course: modules, dates, outcomes, venue, logos', async () => {
   const d = await reports.data(cid);
@@ -71,13 +82,17 @@ test('reports page renders and saved details flow into both Excel files', async 
   for (const s of ['SICIP-BACCO Program (Phase-1)', 'TD-10', 'Training Calendar for AI-Driven Freelancers Course', 'TI Name:', 'Kaizen IT Ltd', 'Batch ID :', 'AIF-C2B1', 'Lead Trainer:', 'MD Hasan Mahfuz', 'Associate Trainer:', 'Rahim Uddin',
     'Batch Start Date:', '4 Jan 2027', 'Competency As Per Competency Standard (CS)', 'Module-ID', 'Teaching tools(aid)', 'Day-1', 'Day-12', 'Day-13', 'Day-44', 'Page-1', 'Page-2', 'Page-3', 'Custom module three', 'Write a proposal', 'Key Notes:', 'Attendance 80% required.'])
     assert.ok(ct.includes(s), `calendar has "${s}"`);
-  assert.equal(cal.worksheets[0].getImages().length >= 2, true, 'logos placed');
+  assert.equal(cal.worksheets[0].images >= 2, true, 'logos placed');
 
   const syn = await open('synopsis');
   const st = textOf(syn.worksheets[0]);
   for (const s of ['Synopsys of Training Calendar for Batch of AI-Driven Freelancers Course (C2B1)', 'Total Class: 44', 'Concept Class: 20', 'Practical Class: 24', 'Formative Assessment: 03', 'Class Start (Orientation) Date:', 'Formative Assessment (FA)-1  Date:', '15 Jan 2027',
     'Class End Date:', '16 Feb 2027', 'Final (Summative) Assessment Date:', '17 Feb 2027', 'Shaheed Day', 'Independence Day', 'Prepared By', 'Checked By', 'Reviewed By', 'Forwarded By', 'Approved By', 'Chief Coordinator', 'SICIP-BACCO Program PIU', 'Center-In-Charge'])
     assert.ok(st.includes(s), `synopsis has "${s}"`);
+
+  assert.match(cal.worksheets[0].x, /<rowBreaks count="2"/, 'page breaks before Page-2 and Page-3');
+  assert.match(cal.worksheets[0].x, /paperSize="9" orientation="portrait" fitToWidth="1"/);
+  assert.ok(cal.files['xl/media/image1.png'], 'logo stored');
 
   const both = await open('both');
   assert.deepEqual(both.worksheets.map((w) => w.name), ['Training Calendar', 'Synopsis']);

@@ -6,7 +6,7 @@
  * Rows are filled from the course itself (class titles, dates, venue, lesson headings) and from the
  * report settings saved on the course (batch details, per-day overrides), so the report stays current.
  */
-const ExcelJS = require('exceljs');
+const { Workbook } = require('./xlsx');
 const { one, all } = require('./db');
 const storage = require('./storage');
 const util = require('./util');
@@ -329,7 +329,7 @@ function outline(ws, top, bottom) {
 async function workbook(courseId, kind) {
   const d = await data(courseId);
   if (!d) return null;
-  const wb = new ExcelJS.Workbook();
+  const wb = new Workbook();
   wb.creator = 'MahfuzAcademy';
   wb.created = new Date();
   if (kind === 'calendar' || kind === 'both') await calendarSheet(wb, d);
