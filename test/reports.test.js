@@ -1,0 +1,91 @@
+'use strict';
+/** Course reports: Training Calendar and Synopsis as Excel, filled from the course and saved report details. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const ExcelJS = require('exceljs');
+const { start, stop, Client, adminLogin, png } = require('./helpers');
+const db = require('../src/db');
+const reports = require('../src/reports');
+
+let admin; let cid;
+test.before(async () => {
+  await start();
+  admin = new Client();
+  await adminLogin(admin);
+  const logo = (c) => ({ buffer: png(120, 40, c), filename: 'l.png', type: 'image/png' });
+  const r = await admin.postMultipart('/admin/courses', { title: 'SICIP-BACCO Program (Phase-1) AI-Driven Freelancers', delivery_mode: 'physical', venue: 'Kaizen IT Ltd', status: 'draft', total_classes: '44', organizer_name: 'SICIP', sponsor_name_0: 'BACCO' },
+    { organizer_logo: logo([20, 40, 120]), sponsor_logo_0: logo([230, 120, 30]) });
+  cid = Number(r.location.split('/').pop());
+  for (let d = 1; d <= 44; d++) {
+    const date = new Date(Date.UTC(2027, 0, 3 + d)).toISOString().slice(0, 10);
+    const mid = await db.insert('INSERT INTO modules (course_id, title, description, day_no, position, release_at) VALUES (?, ?, ?, ?, ?, ?)', cid, `Class ${d}: Topic number ${d}`, d <= 11 ? 'Module 1: Freelancing foundations · Week 1 · 5 hours' : 'Module 2: AI tools for delivery · 5 hours', d, d, date);
+    await db.run("INSERT INTO items (course_id, module_id, title, kind, body, position) VALUES (?, ?, 'Lesson', 'text', ?, 1)", cid, mid, `<h3>Overview</h3><p>x</p><h3>Outcome A${d}</h3><p>y</p><h3>Outcome B${d}</h3>`);
+  }
+});
+test.after(() => stop());
+
+async function open(kind) {
+  const r = await admin.req('GET', `/admin/courses/${cid}/reports/${kind}.xlsx`);
+  assert.equal(r.status, 200, kind);
+  assert.match(r.headers.get('content-type'), /spreadsheetml/);
+  assert.match(r.headers.get('content-disposition'), /attachment; filename=".*\.xlsx"/);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(Buffer.isBuffer(r.text) ? r.text : Buffer.from(await r.raw.arrayBuffer()));
+  return wb;
+}
+const textOf = (ws) => { const out = []; ws.eachRow((row) => row.eachCell((c) => { const v = c.value; out.push(v && v.richText ? v.richText.map((t) => t.text).join('') : String(v ?? '')); })); return out.join(' | '); };
+
+test('report data comes from the course: modules, dates, outcomes, venue, logos', async () => {
+  const d = await reports.data(cid);
+  assert.equal(d.days.length, 44);
+  assert.equal(d.s.program_title, 'SICIP-BACCO Program (Phase-1)');
+  assert.equal(d.s.course_name, 'AI-Driven Freelancers Course');
+  assert.equal(d.days[0].module_id, 'M-01');
+  assert.equal(d.days[0].module_name, 'Freelancing foundations');
+  assert.equal(d.days[20].module_id, 'M-02');
+  assert.equal(d.days[0].date, '2027-01-04');
+  assert.equal(d.days[0].outcomes, 'Outcome A1; Outcome B1');
+  assert.equal(d.days[5].location, 'Kaizen IT Ltd');
+  assert.equal(d.start, '2027-01-04');
+  assert.equal(d.end, '2027-02-16');
+  assert.ok(d.s.left_logo && d.s.right_logo && d.s.left_logo !== d.s.right_logo, 'SICIP left, BACCO right');
+});
+
+test('reports page renders and saved details flow into both Excel files', async () => {
+  let page = await admin.get(`/admin/courses/${cid}/reports`);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Training Calendar/);
+  assert.match(page.text, /Day-44/);
+  const course = await admin.get(`/admin/courses/${cid}`);
+  assert.match(course.text, /\/reports">📊 Reports/);
+  const r = await admin.post(`/admin/courses/${cid}/reports`, {
+    ti_name: 'Kaizen IT Ltd', batch_id: 'AIF-C2B1', batch_code: 'C2B1', lead_trainer: 'MD Hasan Mahfuz', associate_trainer: 'Rahim Uddin', batch_time: '10:00 AM - 3:00 PM',
+    concept_classes: '20', practical_classes: '24', fa_count: '3', fa1_date: '2027-01-15', final_date: '2027-02-17', holidays: 'Shaheed Day | 1\nIndependence Day | 1',
+    key_notes: 'Attendance 80% required.', d3_module_name: 'Custom module three', d3_outcomes: 'Write a proposal',
+  });
+  assert.equal(r.status, 302);
+
+  const cal = await open('calendar');
+  assert.deepEqual(cal.worksheets.map((w) => w.name), ['Training Calendar']);
+  const ct = textOf(cal.worksheets[0]);
+  for (const s of ['SICIP-BACCO Program (Phase-1)', 'TD-10', 'Training Calendar for AI-Driven Freelancers Course', 'TI Name:', 'Kaizen IT Ltd', 'Batch ID :', 'AIF-C2B1', 'Lead Trainer:', 'MD Hasan Mahfuz', 'Associate Trainer:', 'Rahim Uddin',
+    'Batch Start Date:', '4 Jan 2027', 'Competency As Per Competency Standard (CS)', 'Module-ID', 'Teaching tools(aid)', 'Day-1', 'Day-12', 'Day-13', 'Day-44', 'Page-1', 'Page-2', 'Page-3', 'Custom module three', 'Write a proposal', 'Key Notes:', 'Attendance 80% required.'])
+    assert.ok(ct.includes(s), `calendar has "${s}"`);
+  assert.equal(cal.worksheets[0].getImages().length >= 2, true, 'logos placed');
+
+  const syn = await open('synopsis');
+  const st = textOf(syn.worksheets[0]);
+  for (const s of ['Synopsys of Training Calendar for Batch of AI-Driven Freelancers Course (C2B1)', 'Total Class: 44', 'Concept Class: 20', 'Practical Class: 24', 'Formative Assessment: 03', 'Class Start (Orientation) Date:', 'Formative Assessment (FA)-1  Date:', '15 Jan 2027',
+    'Class End Date:', '16 Feb 2027', 'Final (Summative) Assessment Date:', '17 Feb 2027', 'Shaheed Day', 'Independence Day', 'Prepared By', 'Checked By', 'Reviewed By', 'Forwarded By', 'Approved By', 'Chief Coordinator', 'SICIP-BACCO Program PIU', 'Center-In-Charge'])
+    assert.ok(st.includes(s), `synopsis has "${s}"`);
+
+  const both = await open('both');
+  assert.deepEqual(both.worksheets.map((w) => w.name), ['Training Calendar', 'Synopsis']);
+  page = await admin.get(`/admin/courses/${cid}/reports`);
+  assert.match(page.text, /value="Custom module three"/);
+});
+
+test('only admins can download reports', async () => {
+  const r = await new Client().req('GET', `/admin/courses/${cid}/reports/calendar.xlsx`);
+  assert.notEqual(r.status, 200);
+});

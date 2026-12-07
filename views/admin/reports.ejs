@@ -1,0 +1,121 @@
+<%- include('partials/top') %>
+<%
+  const v = (k) => (saved[k] !== undefined && saved[k] !== null ? saved[k] : '');
+  const ph = (k) => (auto.s[k] || '');
+  const sd = saved.days || {};
+  const text = (k, label, opt = {}) => `<div class="field"><label>${util.esc(label)}</label><input name="${k}" value="${util.esc(v(k))}" placeholder="${util.esc(opt.ph !== undefined ? opt.ph : ph(k))}" maxlength="200"></div>`;
+  const date = (k, label) => `<div class="field"><label>${util.esc(label)}</label><input type="date" name="${k}" value="${util.esc(v(k))}"></div>`;
+  const num = (k, label) => `<div class="field"><label>${util.esc(label)}</label><input type="number" min="0" max="999" name="${k}" value="${util.esc(v(k))}" placeholder="00"></div>`;
+%>
+<p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
+<div class="row between">
+  <div><h1 class="mt-0">Reports</h1><p class="muted mt-0">SICIP-BACCO format reports, filled from this course's classes and dates. Every download uses the latest data.</p></div>
+</div>
+
+<div class="report-cards mt-2">
+  <div class="card">
+    <div class="xs muted">Report 1 · <%= d.s.td_code %></div>
+    <h3 class="mt-0">Training Calendar</h3>
+    <p class="small muted">Batch details, then Day-1 to Day-<%= d.days.length %> with module, date, learning outcomes, location, method and tools, in pages of 12 / 16 / 16 rows with key notes.</p>
+    <a class="btn btn-orange btn-sm" href="/admin/courses/<%= c.id %>/reports/calendar.xlsx">⬇ Download Excel</a>
+  </div>
+  <div class="card">
+    <div class="xs muted">Report 2</div>
+    <h3 class="mt-0">Synopsis of Training Calendar</h3>
+    <p class="small muted">Class counts, start, FA and end dates, TMS and PIU report dates, holidays, and the Prepared / Checked / Reviewed / Forwarded / Approved blocks.</p>
+    <a class="btn btn-orange btn-sm" href="/admin/courses/<%= c.id %>/reports/synopsis.xlsx">⬇ Download Excel</a>
+  </div>
+  <div class="card">
+    <div class="xs muted">Both</div>
+    <h3 class="mt-0">One workbook, two sheets</h3>
+    <p class="small muted">Training Calendar and Synopsis together, ready to print on A4.</p>
+    <a class="btn btn-teal btn-sm" href="/admin/courses/<%= c.id %>/reports/both.xlsx">⬇ Download both</a>
+  </div>
+</div>
+
+<div class="card mt-2">
+  <h3 class="mt-0">Status from the course</h3>
+  <div class="fact-chips">
+    <span><b>Classes</b> · <%= d.days.length %></span>
+    <span><b>With a class created</b> · <%= d.days.filter((x) => x.has_module).length %></span>
+    <span><b>With a date</b> · <%= d.days.filter((x) => x.date).length %></span>
+    <span><b>Batch start</b> · <%= d.start ? util.fmtDate(d.start) : 'set class dates' %></span>
+    <span><b>Batch end</b> · <%= d.end ? util.fmtDate(d.end) : 'set class dates' %></span>
+  </div>
+  <p class="xs muted mt-1">Training dates come from each class's release date (set them on the course page). Batch start and end are the first and last class dates.</p>
+</div>
+
+<form method="post" action="/admin/courses/<%= c.id %>/reports" class="mt-2"><%- include('partials/csrf') %>
+  <div class="card">
+    <h3 class="mt-0">Batch details</h3>
+    <p class="xs muted mt-0">Leave a box empty to use the value shown in grey (taken from the course).</p>
+    <div class="grid g3">
+      <%- text('program_title', 'Program title') %>
+      <%- text('course_name', 'Course name (after "Training Calendar for")') %>
+      <%- text('td_code', 'Form code', { ph: 'TD-10' }) %>
+      <%- text('ti_name', 'TI name (training institute)') %>
+      <%- text('batch_id', 'Batch ID', { ph: 'e.g. SICIP-AIF-C2B1' }) %>
+      <%- text('batch_code', 'Batch code in synopsis title', { ph: 'e.g. C2B1' }) %>
+      <%- date('batch_creation_date', 'Batch creation date') %>
+      <%- date('batch_enrollment_date', 'Batch enrollment date') %>
+      <%- text('batch_time', 'Batch time') %>
+      <%- text('lead_trainer', 'Lead trainer') %>
+      <%- text('associate_trainer', 'Associate trainer', { ph: 'Name' }) %>
+      <%- text('location', 'Training location') %>
+      <%- text('default_method', 'Teaching method (all days)') %>
+      <%- text('default_tools', 'Teaching tools / aids (all days)') %>
+      <%- num('days_total', 'Number of training days') %>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>Left logo</label><select name="left_logo"><option value="">— none —</option><% d.brands.forEach((b) => { %><option value="<%= b.logo_id %>" <%= String(d.s.left_logo) === String(b.logo_id) ? 'selected' : '' %>><%= b.name %></option><% }) %></select></div>
+      <div class="field"><label>Right logo</label><select name="right_logo"><option value="">— none —</option><% d.brands.forEach((b) => { %><option value="<%= b.logo_id %>" <%= String(d.s.right_logo) === String(b.logo_id) ? 'selected' : '' %>><%= b.name %></option><% }) %></select></div>
+    </div>
+    <% if (!d.brands.length) { %><p class="xs muted">Add the SICIP and BACCO logos as organizer / sponsors in <a href="/admin/courses/<%= c.id %>/edit">course details</a> to show them on the reports.</p><% } %>
+  </div>
+
+  <div class="card mt-2">
+    <h3 class="mt-0">Synopsis</h3>
+    <div class="grid g3">
+      <%- num('concept_classes', 'Concept classes') %>
+      <%- num('practical_classes', 'Practical classes') %>
+      <%- num('lab_classes', 'Computer lab') %>
+      <%- num('mock_sessions', 'Mock sessions') %>
+      <%- num('fa_count', 'Formative assessments') %>
+      <%- text('quarter', 'Quarter (for holidays)', { ph: 'e.g. 1' }) %>
+      <%- date('fa1_date', 'FA-1 date') %>
+      <%- date('fa2_date', 'FA-2 date') %>
+      <%- date('fa3_date', 'FA-3 date') %>
+      <%- date('final_date', 'Final (summative) assessment date') %>
+      <%- date('tms_enrollment_date', 'TMS enrollment date') %>
+      <%- date('fa1_report_date', 'FA-1 report sending date to PIU') %>
+      <%- date('fa2_report_date', 'FA-2 report sending date to PIU') %>
+      <%- date('fa3_report_date', 'FA-3 report sending date to PIU') %>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>Holidays (one per line: name | number of days)</label><textarea name="holidays" rows="4" placeholder="Victory Day | 1&#10;Christmas Day | 1"><%= v('holidays') %></textarea></div>
+      <div class="field"><label>Key notes (last page of the calendar)</label><textarea name="key_notes" rows="4"><%= v('key_notes') %></textarea></div>
+    </div>
+  </div>
+
+  <div class="card mt-2">
+    <h3 class="mt-0">Day by day</h3>
+    <p class="xs muted mt-0">Grey text is filled automatically from the class (title, release date, lesson headings, venue). Type only where the report needs something different.</p>
+    <div class="table-scroll"><table class="t report-grid">
+      <tr><th>Day</th><th>Module-ID</th><th>Module name</th><th>Training date</th><th>Elements / learning outcomes</th><th>Location</th><th>Method</th><th>Tools</th></tr>
+      <% auto.days.forEach((a) => { const o = sd[a.day] || {}; %>
+      <tr class="<%= a.has_module ? '' : 'muted' %>">
+        <td><b>Day-<%= a.day %></b></td>
+        <td><input name="d<%= a.day %>_module_id" value="<%= o.module_id || '' %>" placeholder="<%= a.module_id || 'M-01' %>" maxlength="20"></td>
+        <td><input name="d<%= a.day %>_module_name" value="<%= o.module_name || '' %>" placeholder="<%= a.module_name %>"></td>
+        <td><input type="date" name="d<%= a.day %>_date" value="<%= o.date || '' %>" title="<%= a.date ? 'From the class: ' + a.date : 'No class date yet' %>"><% if (a.date && !o.date) { %><div class="xs muted"><%= util.fmtDate(a.date) %></div><% } %></td>
+        <td><textarea name="d<%= a.day %>_outcomes" rows="2" placeholder="<%= a.outcomes %>"><%= o.outcomes || '' %></textarea></td>
+        <td><input name="d<%= a.day %>_location" value="<%= o.location || '' %>" placeholder="<%= d.s.location %>"></td>
+        <td><input name="d<%= a.day %>_method" value="<%= o.method || '' %>" placeholder="<%= d.s.default_method %>"></td>
+        <td><input name="d<%= a.day %>_tools" value="<%= o.tools || '' %>" placeholder="<%= d.s.default_tools %>"></td>
+      </tr>
+      <% }) %>
+    </table></div>
+  </div>
+  <button class="btn btn-orange mt-2">Save report details</button>
+</form>
+<%- include('partials/bottom') %>

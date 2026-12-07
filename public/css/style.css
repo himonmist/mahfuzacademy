@@ -477,3 +477,8 @@ a.contact-card:hover{border-color:#0E7C86}
 .serp{border:1px solid #e5e7eb;border-radius:12px;padding:.8rem;background:#fff;font-family:Arial,sans-serif;margin:.6rem 0}
 .serp-url{font-size:.75rem;color:#202124}.serp-title{color:#1a0dab;font-size:1.05rem;margin:.2rem 0}.serp-desc{color:#4d5156;font-size:.82rem;line-height:1.4}
 .seo-check{list-style:none;padding:0;margin:.5rem 0 0}.seo-check li{margin:.25rem 0}.seo-check .ok{color:#15803d}.seo-check .todo{color:#9a3412}
+.report-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+@media (max-width:900px){.report-cards{grid-template-columns:1fr}}
+.report-grid input,.report-grid textarea{width:100%;min-width:110px;font-size:.82rem;padding:.35rem .45rem}
+.report-grid td{vertical-align:top}
+.report-grid textarea{min-width:220px}

@@ -404,3 +404,5 @@ CREATE TABLE IF NOT EXISTS posts (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status, published_at)
+;
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS report_meta TEXT

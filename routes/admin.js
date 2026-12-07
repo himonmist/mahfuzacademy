@@ -275,6 +275,7 @@ router.get('/emails/:id', async (req, res) => {
 });
 
 router.use(require('./admin-blog'));
+router.use(require('./admin-reports'));
 router.use(require('./admin-courses'));
 
 module.exports = router;
