@@ -5,6 +5,7 @@ const express = require('express');
 const cookieSession = require('cookie-session');
 const bcrypt = require('bcryptjs');
 const { one, run, ready } = require('./db');
+const seo = require('./seo');
 const util = require('./util');
 const pricing = require('./pricing');
 
@@ -154,8 +155,10 @@ app.use(async (req, res, next) => {
   res.locals.util = util;
   res.locals.price = pricing.effectivePrice;
   res.locals.site = await siteSettings();
-  res.locals.title = 'MahfuzAcademy';
-  res.locals.metaDesc = 'MahfuzAcademy – online, in-person and blended training in AI, software architecture, agile and leadership by MD Hasan Mahfuz, Bangladesh.';
+  res.locals.title = seo.DEFAULT_TITLE;
+  res.locals.metaDesc = seo.DEFAULT_DESC;
+  res.locals.seo = seo;
+  seo.locals(req, res);
   next();
 });
 
@@ -183,7 +186,7 @@ app.use(require('../routes/quiz'));
 // The admin panel is not linked from the public site or robots.txt; keep it out of search engines and caches.
 app.use('/admin', (req, res, next) => { res.set({ 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'no-store' }); next(); }, require('../routes/admin'));
 
-app.use((req, res) => res.status(404).render('error', { title: 'Page not found', message: 'The page you are looking for does not exist.' }));
+app.use((req, res) => { res.locals.noindex = true; res.status(404).render('error', { title: 'Page not found', message: 'The page you are looking for does not exist.' }); });
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   if (err && (err.code === 'LIMIT_FILE_SIZE' || err.name === 'MulterError')) {

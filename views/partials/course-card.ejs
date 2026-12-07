@@ -1,7 +1,7 @@
 <% const p = price(c); const modeLabel = { online: 'Online', physical: 'In-person', hybrid: 'Blended' }[c.delivery_mode] || 'Online'; %>
 <a class="ccard reveal" href="/courses/<%= c.slug %>">
   <div class="thumb">
-    <img src="<%= util.img(c.thumbnail) %>" alt="" loading="lazy">
+    <img src="<%= util.img(c.thumbnail) %>" alt="<%= c.title %> – AI training by MahfuzAcademy" loading="lazy">
     <span class="mode <%= c.delivery_mode %>"><%= modeLabel %></span>
     <% if (c.category) { %><span class="cat-tag"><%= c.cat_icon %> <%= c.category %></span><% } %>
   </div>

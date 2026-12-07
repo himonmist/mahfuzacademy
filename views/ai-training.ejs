@@ -1,0 +1,62 @@
+<%- include('partials/head') %>
+<section class="hero" style="padding-bottom:4rem">
+  <div class="blob b1"></div><div class="blob b3"></div>
+  <div class="wrap">
+    <div>
+      <nav class="xs" aria-label="Breadcrumb" style="color:#B6C3B0"><a href="/" style="color:inherit">Home</a> › AI training in Bangladesh</nav>
+      <span class="kicker" style="color:var(--lime)">Dhaka · Online worldwide</span>
+      <h1>AI training in <em class="hl">Bangladesh</em> that people use at work</h1>
+      <p class="lead">MahfuzAcademy is a hands-on AI training center led by MD Hasan Mahfuz — CTO and AI consultant with 20 years in tech and 1500+ professionals trained. Learn ChatGPT, generative AI and AI tools for your real job: freelancing, healthcare, government, business and software.</p>
+      <div class="hero-cta"><a class="btn btn-orange" href="/courses">See AI courses →</a><a class="btn btn-light" href="/contact?topic=corporate">Corporate AI training</a></div>
+      <div class="hero-stats"><div><b>1500+</b><span>professionals trained</span></div><div><b>20</b><span>years in tech</span></div><div><b>25+</b><span>startups mentored</span></div></div>
+    </div>
+    <div class="portrait"><div class="arch"><img src="/img/trainer.jpg" alt="MD Hasan Mahfuz, AI trainer in Bangladesh" fetchpriority="high"></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Why MahfuzAcademy is chosen for AI training</h2>
+    <div class="grid g3 mt-2">
+      <div class="tile"><h3>🧑‍🏫 Taught by a practitioner</h3><p class="small">Every program is designed and led by MD Hasan Mahfuz, who builds AI-enabled software platforms and has trained doctors, government officers, freelancers and corporate teams in Bangladesh, Malaysia and Cambodia.</p></div>
+      <div class="tile"><h3>🛠 Hands-on, every class</h3><p class="small">No theory-only lectures. Each class has a practical task with real AI tools — ChatGPT, Claude, Gemini, Copilot, Canva AI and more — plus assignments marked by the trainer.</p></div>
+      <div class="tile"><h3>🎓 Verified certificates</h3><p class="small">Proctored quizzes, digital attendance and certificates with a QR code that employers and clients can verify online.</p></div>
+      <div class="tile"><h3>📍 Dhaka or online</h3><p class="small">Join in-person batches in Dhaka and partner venues, blended programs, or learn online from anywhere in the world.</p></div>
+      <div class="tile"><h3>🇧🇩 Bangla & English</h3><p class="small">Lessons in Bangla and English, with materials that work on any phone. Pay by bKash, Nagad or card.</p></div>
+      <div class="tile"><h3>🏢 Corporate & government</h3><p class="small">Custom in-house AI programs for companies, banks, hospitals, pharma teams, NGOs and government offices.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section band-sunset">
+  <div class="wrap">
+    <h2 style="color:#fff">AI programs for every profession</h2>
+    <div class="grid g4 mt-2">
+      <div class="tile"><h3>AI for freelancers</h3><p class="small">Find a niche, win clients and deliver faster on Upwork, Fiverr and LinkedIn with AI.</p></div>
+      <div class="tile"><h3>AI for doctors & pharma</h3><p class="small">Clinical documentation, research, patient communication and sales enablement with safe AI use.</p></div>
+      <div class="tile"><h3>AI for government officers</h3><p class="small">Letters, reports, data analysis and citizen services with AI — following data-privacy rules.</p></div>
+      <div class="tile"><h3>Generative AI & ChatGPT</h3><p class="small">Prompt engineering, AI writing, images, presentations and automation for any professional.</p></div>
+    </div>
+  </div>
+</section>
+
+<% if (courses.length) { %>
+<section class="section">
+  <div class="wrap">
+    <h2>Current AI courses</h2>
+    <div class="cards mt-2"><% courses.forEach((c) => { %><%- include('partials/course-card', { c }) %><% }) %></div>
+    <p class="mt-2"><a class="btn btn-teal" href="/courses">See all courses →</a></p>
+  </div>
+</section>
+<% } %>
+
+<section class="section">
+  <div class="wrap" style="max-width:900px">
+    <h2>বাংলাদেশে হাতে-কলমে এআই প্রশিক্ষণ</h2>
+    <p class="bn">MahfuzAcademy ঢাকায় ও অনলাইনে ব্যবহারিক এআই (Artificial Intelligence) প্রশিক্ষণ দেয়। ChatGPT ও জেনারেটিভ এআই, ফ্রিল্যান্সিংয়ে এআই, ডাক্তার ও ফার্মা টিম, সরকারি কর্মকর্তা এবং কর্পোরেট প্রতিষ্ঠানের জন্য আলাদা কোর্স রয়েছে। প্রশিক্ষক মো. হাসান মাহফুজ — ২০ বছরের প্রযুক্তি অভিজ্ঞতা, ১৫০০+ প্রশিক্ষণার্থী। প্রতিটি ক্লাসে প্র্যাকটিক্যাল কাজ, অ্যাসাইনমেন্ট, কুইজ ও QR-যাচাইযোগ্য সার্টিফিকেট। বিকাশ, নগদ বা কার্ডে পেমেন্ট করা যায়।</p>
+    <p><a class="btn btn-orange" href="/contact">যোগাযোগ করুন</a></p>
+  </div>
+</section>
+
+<%- include('partials/faq', { faq, heading: 'Frequently asked questions about AI training' }) %>
+<%- include('partials/foot') %>

@@ -16,7 +16,7 @@
       <p class="small muted mt-2">Created by <a href="/trainer" style="color:var(--orange2)"><%= course.instructor_name %></a> · <%= course.language %></p>
     </div>
     <aside class="buybox" id="buy">
-      <div class="thumb"><% if (embed) { %><iframe src="<%= embed %>" title="Course preview" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe><% } else { %><img src="<%= util.img(course.thumbnail) %>" alt=""><% } %></div>
+      <div class="thumb"><% if (embed) { %><iframe src="<%= embed %>" title="Course preview" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe><% } else { %><img src="<%= util.img(course.thumbnail) %>" alt="<%= course.title %> – AI training by MahfuzAcademy" fetchpriority="high"><% } %></div>
       <div class="in">
         <div class="price <%= p === 0 ? 'free' : '' %>"><%= util.money(p) %><% if (p < course.price) { %><s><%= util.money(course.price) %></s> <span class="pill pink"><%= Math.round((1 - p / course.price) * 100) %>% off</span><% } %></div>
         <% if (state === 'active' || state === 'view_only') { %>

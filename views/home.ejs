@@ -133,8 +133,9 @@
     <div class="card band-teal" style="text-align:center;padding:3rem 1.5rem;border:0">
       <h2 style="color:#fff">Ready to <em class="lime">level up</em>?</h2>
       <p style="max-width:60ch;margin:0 auto 1.4rem">Create your free account in 30 seconds. Organisations can also book private in-house batches for their teams.</p>
-      <div class="row" style="justify-content:center"><a class="btn btn-lime" href="/register">Create free account</a><a class="btn btn-light" href="mailto:<%= site.contact_email || 'hasan.mahfuz@linkvisionsoft.com' %>">Book corporate training</a></div>
+      <div class="row" style="justify-content:center"><a class="btn btn-lime" href="/register">Create free account</a><a class="btn btn-light" href="/contact?topic=corporate">Book corporate training</a></div>
     </div>
   </div>
 </section>
+<%- include('partials/faq', { faq, heading: 'AI training in Bangladesh: common questions' }) %>
 <%- include('partials/foot') %>

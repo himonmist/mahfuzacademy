@@ -417,3 +417,8 @@ a.contact-card:hover{border-color:#0E7C86}
 @media print{.help-dock{display:none}}
 .mb-1{margin-bottom:1rem}
 .thumb-preview{display:block;margin-top:.5rem;width:100%;max-width:280px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb}
+/* FAQ */
+.faq details{border:1px solid #e5e7eb;border-radius:14px;padding:.9rem 1.1rem;margin-top:.6rem;background:#fff}
+.faq summary{font-weight:700;cursor:pointer}
+.faq details p{margin:.6rem 0 0;color:#475569}
+.bn{font-family:'Hind Siliguri',sans-serif;font-size:1.05rem;line-height:1.8}

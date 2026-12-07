@@ -6,6 +6,7 @@ const access = require('../src/access');
 const storage = require('../src/storage');
 const certs = require('../src/certificates');
 const util = require('../src/util');
+const seo = require('../src/seo');
 
 const router = express.Router();
 
@@ -18,13 +19,18 @@ router.get('/', async (req, res) => {
     one(`SELECT (SELECT COUNT(*) FROM courses WHERE status = 'published') AS courses, (SELECT COUNT(*) FROM users) AS learners, (SELECT COUNT(*) FROM certificates) AS certs`),
     all(`SELECT r.rating, r.comment, u.name, c.title FROM reviews r JOIN users u ON u.id = r.user_id JOIN courses c ON c.id = r.course_id WHERE r.status = 'visible' AND r.rating >= 4 AND length(coalesce(r.comment,'')) > 20 ORDER BY r.id DESC LIMIT 6`),
   ]);
-  res.render('home', { featured, cats, upcoming, books, stats, reviews });
+  res.locals.jsonld.push(seo.organization(res.locals.site), seo.website(), seo.faq(seo.FAQ));
+  res.render('home', { featured, cats, upcoming, books, stats, reviews, faq: seo.FAQ });
 });
 
 router.get('/courses', async (req, res) => {
   const f = { q: util.str(req.query.q, 60), cat: util.str(req.query.cat, 60), mode: req.query.mode, price: req.query.price, level: req.query.level, sort: req.query.sort };
   const [courses, cats] = await Promise.all([catalog.listCourses(f), catalog.categories()]);
-  res.render('courses', { title: 'All courses · MahfuzAcademy', courses, cats, f });
+  res.locals.jsonld.push(seo.breadcrumb([['Home', '/'], ['AI courses', '/courses']]), {
+    '@context': 'https://schema.org', '@type': 'ItemList', name: 'AI courses at MahfuzAcademy',
+    itemListElement: courses.slice(0, 30).map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: seo.abs(`/courses/${c.slug}`), name: c.title })),
+  });
+  res.render('courses', { title: 'AI Courses in Bangladesh & Online – ChatGPT, Generative AI, Freelancing | MahfuzAcademy', metaDesc: 'Browse practical AI courses by MahfuzAcademy: ChatGPT and generative AI, AI-driven freelancing, AI for doctors, government officers and corporate teams. Online worldwide, in-person in Dhaka, with certificates.', courses, cats, f });
 });
 
 router.get('/courses/:slug', async (req, res, next) => {
@@ -44,7 +50,12 @@ router.get('/courses/:slug', async (req, res, next) => {
   ]);
   const state = access.enrollmentState(enrollment, course, util.today());
   const myReview = user ? reviews.find((r) => r.user_id === user.id) : null;
-  res.render('course', { title: `${course.title} · MahfuzAcademy`, metaDesc: course.subtitle || course.title, course, cur, reviews, seats, state, wished: Boolean(wished), related, books, announcements, sponsors, myReview, embed: storage.embedUrl(course.promo_video_url) });
+  if (course.thumbnail) res.locals.ogImage = seo.abs(util.img(course.thumbnail));
+  res.locals.ogType = 'article';
+  if (course.status !== 'published') res.locals.noindex = true;
+  res.locals.jsonld.push(seo.course({ ...course, organizer_name: course.organizer_name }, reviews), seo.breadcrumb([['Home', '/'], ['AI courses', '/courses'], [course.title, `/courses/${course.slug}`]]));
+  const where = course.delivery_mode === 'online' ? 'Online' : course.venue ? `${course.venue}${/bangladesh|dhaka/i.test(course.venue) ? '' : ', Bangladesh'}` : 'Bangladesh';
+  res.render('course', { title: `${course.title} – AI Training ${course.delivery_mode === 'online' ? 'Online' : 'in ' + where} | MahfuzAcademy`.slice(0, 110), metaDesc: util.str(`${course.subtitle || course.title}. ${course.delivery_mode === 'online' ? 'Online AI course' : 'In-person AI training at ' + where}${course.start_date ? ', starts ' + util.fmtDate(course.start_date) : ''}, by ${course.instructor_name || 'MD Hasan Mahfuz'}, with certificate.`, 300), course, cur, reviews, seats, state, wished: Boolean(wished), related, books, announcements, sponsors, myReview, embed: storage.embedUrl(course.promo_video_url) });
 });
 
 /** Free preview lessons, open to everyone. */
@@ -67,7 +78,43 @@ router.get('/store/:slug', async (req, res, next) => {
   res.render('product', { title: `${p.title} · MahfuzAcademy store`, p, owned: Boolean(owned) });
 });
 
-router.get('/trainer', (req, res) => res.render('trainer', { title: 'MD Hasan Mahfuz · Lead Trainer · MahfuzAcademy' }));
+router.get('/trainer', (req, res) => {
+  res.locals.jsonld.push(seo.person(), seo.breadcrumb([['Home', '/'], ['Trainer', '/trainer']]));
+  res.locals.ogType = 'profile';
+  res.render('trainer', { title: 'MD Hasan Mahfuz – AI Trainer & Consultant in Bangladesh | MahfuzAcademy', metaDesc: 'MD Hasan Mahfuz: AI trainer, consultant and CTO with 20 years in tech. 1500+ professionals, doctors, government officers and freelancers trained in practical AI across Bangladesh, Malaysia and Cambodia.' });
+});
+
+/** Landing page for "AI training in Bangladesh" / "best AI training center" searches. */
+router.get('/ai-training-bangladesh', async (req, res) => {
+  const courses = await catalog.listCourses({ limit: 12 });
+  res.locals.jsonld.push(seo.organization(res.locals.site), seo.faq(seo.FAQ), seo.breadcrumb([['Home', '/'], ['AI training in Bangladesh', '/ai-training-bangladesh']]));
+  res.render('ai-training', { title: 'Best AI Training Center in Bangladesh – AI Courses in Dhaka & Online | MahfuzAcademy', metaDesc: 'Looking for the best AI training in Bangladesh? MahfuzAcademy offers hands-on AI courses in Dhaka and online: ChatGPT & generative AI, AI for freelancers, doctors, government and corporate teams. 1500+ trained, certificates, bKash payment.', courses, faq: seo.FAQ });
+});
+
+router.get('/sitemap.xml', async (req, res) => {
+  const [courses, products] = await Promise.all([
+    all("SELECT slug, thumbnail, created_at FROM courses WHERE status = 'published' ORDER BY id DESC"),
+    all("SELECT slug, cover, created_at FROM products WHERE status = 'published' ORDER BY id DESC").catch(() => []),
+  ]);
+  const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : undefined);
+  const entries = [
+    { loc: '/', freq: 'daily', priority: '1.0', image: '/img/trainer.jpg' },
+    { loc: '/ai-training-bangladesh', freq: 'weekly', priority: '0.9' },
+    { loc: '/courses', freq: 'daily', priority: '0.9' },
+    { loc: '/trainer', freq: 'monthly', priority: '0.8', image: '/img/trainer.jpg' },
+    { loc: '/contact', freq: 'monthly', priority: '0.6' },
+    { loc: '/store', freq: 'weekly', priority: '0.6' },
+    { loc: '/verify', freq: 'yearly', priority: '0.4' },
+    ...courses.map((c) => ({ loc: `/courses/${c.slug}`, freq: 'weekly', priority: '0.8', lastmod: day(c.created_at), image: c.thumbnail ? util.img(c.thumbnail) : undefined })),
+    ...products.map((p) => ({ loc: `/store/${p.slug}`, freq: 'monthly', priority: '0.5', lastmod: day(p.created_at) })),
+  ];
+  res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(seo.sitemap(entries));
+});
+
+router.get('/llms.txt', async (req, res) => {
+  const courses = await all("SELECT title, slug, subtitle, price, sale_price, delivery_mode, start_date FROM courses WHERE status = 'published' ORDER BY featured DESC, id DESC LIMIT 50");
+  res.type('text/plain; charset=utf-8').set('Cache-Control', 'public, max-age=3600').send(seo.llms(res.locals.site || {}, courses));
+});
 
 /** Organizer / sponsor logos — only files uploaded as course branding are served (not signatures or content). */
 router.get('/brand/:id', async (req, res, next) => {
@@ -87,6 +134,6 @@ router.get('/verify/:uid', async (req, res) => {
   res.render('verify', { title: 'Verify a certificate', cert, snap: cert ? JSON.parse(cert.snapshot) : null, searched: true, uid });
 });
 
-router.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nDisallow: /learn\nDisallow: /me\nDisallow: /quiz\nDisallow: /read\nAllow: /\n'));
+router.get('/robots.txt', (req, res) => res.type('text').send(seo.robots()));
 
 module.exports = router;

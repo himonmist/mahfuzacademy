@@ -16,9 +16,9 @@ router.get('/contact', async (req, res) => {
   const courses = await coursesList();
   const pre = req.query.course ? courses.find((c) => c.slug === String(req.query.course)) : null;
   const u = res.locals.user;
-  res.render('contact', { title: 'Contact us · MahfuzAcademy', metaDesc: 'Contact MahfuzAcademy by WhatsApp, phone or email for courses, corporate training and support.',
+  res.render('contact', { title: 'Contact MahfuzAcademy – AI Training Enquiries, WhatsApp 01847347832', metaDesc: 'Contact MahfuzAcademy, AI training center in Dhaka, Bangladesh: WhatsApp or call +880 1847 347 832, or send an enquiry about AI courses and corporate AI training.',
     topics: TOPICS, courses, sent: false, errors: [],
-    form: { name: u ? u.name : '', email: u ? u.email : '', phone: u ? u.phone || '' : '', topic: pre ? 'Course enquiry' : 'General', course_id: pre ? pre.id : '', message: '' } });
+    form: { name: u ? u.name : '', email: u ? u.email : '', phone: u ? u.phone || '' : '', topic: pre ? 'Course enquiry' : req.query.topic === 'corporate' ? 'Corporate training' : 'General', course_id: pre ? pre.id : '', message: '' } });
 });
 
 router.post('/contact', rateLimit({ windowMs: 10 * 60 * 1000, max: 5 }), async (req, res) => {
