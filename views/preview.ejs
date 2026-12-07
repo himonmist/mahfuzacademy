@@ -3,7 +3,7 @@
   <p class="small"><a href="/courses/<%= item.course_slug %>">← <%= item.course_title %></a></p>
   <span class="pill lime">Free preview</span>
   <h1 style="font-size:2.4rem" class="mt-1"><%= item.title %></h1>
-  <div class="stage protect mt-2" id="stage" data-wm="Preview · MahfuzAcademy">
+  <div class="stage protect mt-2" id="stage" data-wm="<%= util.WATERMARK %>">
     <% if (embed) { %><iframe src="<%= embed %>" title="<%= item.title %>" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     <% } else if (item.kind === 'video' && file) { %><video src="/learn/media/<%= item.id %>" controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsinline preload="metadata"></video>
     <% } else if (file && file.kind === 'pdf') { %>

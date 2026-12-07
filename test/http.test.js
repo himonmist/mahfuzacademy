@@ -551,7 +551,8 @@ test('view-only material: watermark carries name, email and phone; capture attem
   const item = await db.one("SELECT i.id FROM items i JOIN modules m ON m.id = i.module_id WHERE i.course_id = ? AND i.kind = 'pdf' AND m.release_at <= ? ORDER BY m.position LIMIT 1", course.id, require('../src/util').today());
   const page = await c.get(`/learn/${course.id}?item=i${item.id}`);
   assert.equal(page.status, 200);
-  assert.ok(page.text.includes(`data-wm="Watermark Person · ${email}${u.phone ? ' · ' + u.phone : ''}"`), 'watermark names the viewer');
+  assert.ok(page.text.includes('data-wm="Md Hasan Mahfuz · 01847347832 · www.mahfuzacademy.site"'), 'brand watermark');
+  assert.ok(!page.text.includes(`data-wm="Watermark Person`), 'learner details are not in the watermark');
   assert.ok(page.text.includes(`data-item="${item.id}"`));
   let r = await c.post('/learn/capture-event', { kind: 'three_finger', item_id: String(item.id) });
   assert.equal(r.status, 204);

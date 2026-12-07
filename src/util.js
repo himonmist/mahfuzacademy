@@ -101,10 +101,10 @@ function shuffle(arr, rnd = Math.random) {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** Watermark text on view-only material: who is looking (name, email, phone). */
-function watermark(who) {
-  if (!who) return '';
-  return [who.name, who.email, who.phone].filter(Boolean).join(' · ');
+/** Watermark on all view-only material, readers, previews and exams: the academy's own brand line. */
+const WATERMARK = 'Md Hasan Mahfuz · 01847347832 · www.mahfuzacademy.site';
+function watermark() {
+  return WATERMARK;
 }
 
 /** WhatsApp number in international form without "+": "01847347832" / "+880 1847-347832" -> "8801847347832". */
@@ -122,4 +122,4 @@ function waLink(number, text = '') {
   return `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
 
-module.exports = { waNumber, waLink, watermark, TZ, today, addDays, fmtDate, fmtDateTime, fmtRange, money, slugify, randomToken, isEmail, isDate, normPhone, passwordVersion, safeRedirect, baseUrl, int, clamp, str, lines, img, shuffle, esc };
+module.exports = { WATERMARK, waNumber, waLink, watermark, TZ, today, addDays, fmtDate, fmtDateTime, fmtRange, money, slugify, randomToken, isEmail, isDate, normPhone, passwordVersion, safeRedirect, baseUrl, int, clamp, str, lines, img, shuffle, esc };

@@ -133,7 +133,7 @@ async function answer(question, site = {}) {
       return out('Forgot your password? Use "Forgot password" on the login page and we email you a reset link (check spam too). Still stuck? Message us and we will help.',
         [{ text: 'Reset password', url: '/forgot' }, ...contactLinks]);
     case 'materials':
-      return out('Course materials (PDFs, slides, videos) open inside the platform in a secure, view-only reader on phone or computer. They cannot be downloaded or printed, and each page carries your name as a watermark.',
+      return out('Course materials (PDFs, slides, videos) open inside the platform in a secure, view-only reader on phone or computer. They cannot be downloaded or printed, and each page carries the MahfuzAcademy watermark.',
         [{ text: 'My learning', url: '/me' }]);
     case 'quiz':
       return out('Each class can have a quiz and an assignment. Quizzes are timed and run in full screen; the pass mark and attempts are shown before you start. Assignments are graded by the trainer with feedback.',

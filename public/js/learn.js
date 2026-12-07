@@ -13,31 +13,21 @@
     if ((e.ctrlKey || e.metaKey) && (k === 's' || k === 'p' || k === 'u' || (e.shiftKey && (k === 'i' || k === 'j' || k === 'c')))) e.preventDefault();
     if (k === 'f12') e.preventDefault();
   });
-  // ---- watermark: name · email · phone · date and time, so any photo or screenshot shows who took it and when ----
-  function stamp() {
-    var d = new Date();
-    var p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-  }
+  // ---- watermark: the academy brand line (Md Hasan Mahfuz · phone · website), one item per line in the tiled pattern ----
   window.watermarkUrl = function (text) {
     var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var lines = String(text || '').split(' · ');
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="380" height="210"><g transform="rotate(-24 190 105)" font-family="Arial, sans-serif" font-size="14" fill="rgba(90,90,110,0.26)">' +
-      '<text x="10" y="100">' + esc(text) + '</text><text x="10" y="120">' + esc(stamp()) + ' · MahfuzAcademy</text></g></svg>';
+      lines.map(function (l, i) { return '<text x="80" y="' + (85 + i * 20) + '">' + esc(l) + '</text>'; }).join('') + '</g></svg>';
     return 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
   };
   var stage = document.getElementById('stage');
   var doc = document.getElementById('docview');
   if (doc && stage) doc.style.setProperty('--wm', window.watermarkUrl(stage.getAttribute('data-wm')));
-  // the moving name tag shows the current time too, and is copied into the PDF viewer so it stays visible in full screen
+  // the moving brand tag is copied into the PDF viewer so it stays visible in full screen
   var pdfBox = document.getElementById('pdf');
   var floatTpl = document.querySelector('.stage .wm-float');
   if (pdfBox && floatTpl && !pdfBox.querySelector('.wm-float')) pdfBox.appendChild(floatTpl.cloneNode(true));
-  document.querySelectorAll('.wm-float').forEach(function (wm) {
-    var who = wm.textContent;
-    var tick = function () { wm.textContent = who + ' · ' + stamp(); };
-    tick();
-    setInterval(tick, 30000);
-  });
   document.querySelectorAll('.wm-float').forEach(function (wm) {
     var spots = [[8, 10], [55, 18], [20, 62], [60, 70], [35, 40], [70, 45]];
     var i = 0;

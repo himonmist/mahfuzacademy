@@ -18,7 +18,7 @@
   var started = false;
 
   // watermark
-  var wmText = body.getAttribute('data-wm') + ' · ' + new Date().toLocaleString();
+  var wmText = body.getAttribute('data-wm');
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="10" y="120" transform="rotate(-24 180 100)" font-family="Arial" font-size="14" fill="rgba(200,240,60,0.10)">' + wmText.replace(/[&<>]/g, '') + '</text></svg>';
   document.getElementById('wm').style.setProperty('--wm', 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")');
 

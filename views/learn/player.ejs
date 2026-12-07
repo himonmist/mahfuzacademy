@@ -34,7 +34,7 @@
           <div class="text-lesson"><p>This lesson uses an external resource:</p><a class="btn btn-teal" href="<%= item.url %>" target="_blank" rel="noopener noreferrer">Open resource ↗</a></div>
         <% } else { %><div class="text-lesson">This material is not available.</div><% } %>
       </div>
-      <% if (!preview && state === 'active') { %><div class="row mt-2"><button type="button" class="btn btn-sm <%= entry.done ? 'btn-ok' : 'btn-ghost' %>" id="mark-done" data-mid="<%= item.id %>" data-done="<%= entry.done ? 1 : 0 %>"><%= entry.done ? '✓ Completed' : 'Mark as complete' %></button><span class="xs muted">🔐 View-only content, watermarked with your name. Downloading, recording and sharing are not permitted.</span></div><% } %>
+      <% if (!preview && state === 'active') { %><div class="row mt-2"><button type="button" class="btn btn-sm <%= entry.done ? 'btn-ok' : 'btn-ghost' %>" id="mark-done" data-mid="<%= item.id %>" data-done="<%= entry.done ? 1 : 0 %>"><%= entry.done ? '✓ Completed' : 'Mark as complete' %></button><span class="xs muted">🔐 View-only, watermarked content. Downloading, recording and sharing are not permitted.</span></div><% } %>
     <% } else if (entry.type === 'assignment') { %>
       <h1 style="font-size:1.6rem;font-family:var(--sans);font-weight:800" class="mt-2">📌 <%= assignment.title %></h1>
       <div class="row small"><span class="pill teal">Max <%= assignment.max_marks %> marks</span><% if (assignment.pass_marks) { %><span class="pill orange">Pass <%= assignment.pass_marks %></span><% } %><% if (assignment.due_at) { %><span class="pill pink">Due <%= util.fmtDate(assignment.due_at) %></span><% } %><span class="pill"><%= assignment.required ? 'Required' : 'Optional' %></span></div>
