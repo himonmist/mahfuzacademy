@@ -60,6 +60,8 @@ async function contactDefaults() {
     await run("INSERT INTO settings (key, value) VALUES ('contact_phone', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", CONTACT_PHONE);
   }
   await run("INSERT INTO settings (key, value) VALUES ('whatsapp_number', ?) ON CONFLICT (key) DO NOTHING", '01847347832');
+  // Experience is now "20 years" (also in a home headline typed in Settings).
+  await run("UPDATE settings SET value = REPLACE(REPLACE(value, '18+ years', '20 years'), '19+ years', '20 years') WHERE key IN ('hero_title', 'hero_subtitle') AND (value LIKE '%18+ years%' OR value LIKE '%19+ years%')");
 }
 app.locals.CONTACT_PHONE = CONTACT_PHONE;
 
