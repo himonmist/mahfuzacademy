@@ -1,0 +1,43 @@
+<%- include('../partials/head') %>
+<% const share = encodeURIComponent(url); const shareText = encodeURIComponent(p.title); %>
+<article class="post">
+  <header class="post-head">
+    <div class="wrap narrow">
+      <nav class="xs crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/blog">Blog</a> › <a href="/blog?cat=<%= encodeURIComponent(p.category) %>"><%= p.category %></a></nav>
+      <% if (!visible) { %><div class="banner view mt-1">Draft or scheduled: only admins can see this page.</div><% } %>
+      <h1><%= p.title %></h1>
+      <% if (p.excerpt) { %><p class="lead"><%= p.excerpt %></p><% } %>
+      <div class="byline">
+        <img src="/img/trainer.jpg" alt="<%= p.author %>" width="44" height="44">
+        <div><a href="/trainer" rel="author"><b><%= p.author %></b></a><br>
+          <span class="xs muted">AI trainer · <time datetime="<%= new Date(p.published_at || p.created_at).toISOString() %>"><%= util.fmtDate(p.published_at || p.created_at) %></time><% if (p.updated_at && p.published_at && new Date(p.updated_at) - new Date(p.published_at) > 86400000) { %> · updated <%= util.fmtDate(p.updated_at) %><% } %> · <%= minutes %> min read</span></div>
+      </div>
+    </div>
+  </header>
+  <% if (p.cover) { %><div class="wrap narrow"><img class="post-cover" src="<%= util.img(p.cover) %>" alt="<%= p.cover_alt || p.title %>" fetchpriority="high"></div><% } %>
+  <div class="wrap post-layout">
+    <aside class="post-toc">
+      <% if (toc.length > 2) { %><nav aria-label="Contents"><b class="xs">In this article</b><ul><% toc.filter((t) => t.level === 2).forEach((t) => { %><li><a href="#<%= t.id %>"><%= t.text %></a></li><% }) %></ul></nav><% } %>
+      <div class="share xs"><b>Share</b>
+        <a href="https://wa.me/?text=<%= shareText %>%20<%= share %>" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="https://www.facebook.com/sharer/sharer.php?u=<%= share %>" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.linkedin.com/sharing/share-offsite/?url=<%= share %>" target="_blank" rel="noopener">LinkedIn</a>
+      </div>
+    </aside>
+    <div class="prose <%= p.lang === 'bn' ? 'bn' : '' %>"><%- html %></div>
+  </div>
+  <div class="wrap narrow">
+    <% if (p.tags) { %><div class="post-tags"><% p.tags.split(',').map((t) => t.trim()).filter(Boolean).forEach((t) => { %><span class="pill"><%= t %></span><% }) %></div><% } %>
+    <div class="author-box">
+      <img src="/img/trainer.jpg" alt="<%= p.author %>" width="72" height="72">
+      <div><b>About the author</b><p class="small">MD Hasan Mahfuz is a software entrepreneur, CTO and AI trainer with 20 years in tech. He has trained more than 1,500 professionals, including doctors, government officers, freelancers and corporate teams, in Bangladesh, Malaysia and Cambodia.</p><a class="small" href="/trainer">More about Hasan →</a></div>
+    </div>
+    <div class="post-cta">
+      <div><b>Want to learn this with a trainer?</b><p class="small mt-0">Hands-on AI courses in Dhaka and online, with assignments, quizzes and a verified certificate.</p></div>
+      <div class="row"><a class="btn btn-orange" href="/courses">See AI courses</a><a class="btn btn-ghost" href="/contact">Ask a question</a></div>
+    </div>
+    <% if (related.length) { %><h2 class="mt-3">Keep reading</h2>
+    <div class="post-grid three"><% related.forEach((r) => { %><article class="post-card"><a class="pc-img" href="/blog/<%= r.slug %>"><img src="<%= util.img(r.cover) %>" alt="<%= r.cover_alt || r.title %>" loading="lazy"></a><div class="pc-body"><div class="xs muted"><%= r.category %> · <%= blog.readingMinutes(r.body) %> min read</div><h3><a href="/blog/<%= r.slug %>"><%= r.title %></a></h3></div></article><% }) %></div><% } %>
+  </div>
+</article>
+<%- include('../partials/foot') %>

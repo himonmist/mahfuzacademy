@@ -1,0 +1,56 @@
+<%- include('partials/top') %>
+<% const localWhen = p.published_at ? new Date(new Date(p.published_at).getTime() + 6 * 3600000).toISOString().slice(0, 16) : ''; %>
+<p class="small"><a href="/admin/posts">← Blog</a></p>
+<div class="row between"><h1 class="mt-0"><%= p.id ? 'Edit article' : 'New article' %></h1><% if (p.id) { %><a class="btn btn-sm btn-teal" href="/blog/<%= p.slug %>" target="_blank" rel="noopener">Open article ↗</a><% } %></div>
+<% if (error) { %><div class="flash error"><%= error %></div><% } %>
+<form method="post" enctype="multipart/form-data" action="/admin/posts<%= p.id ? '/' + p.id : '' %>?_csrf=<%= encodeURIComponent(csrf) %>" id="post-form"><%- include('partials/csrf') %>
+<div class="design-grid">
+  <div class="card">
+    <div class="field"><label>Title (H1) *</label><input name="title" id="f-title" value="<%= p.title %>" maxlength="200" required placeholder="e.g. How to choose an AI training program in Bangladesh"></div>
+    <div class="field"><label>Short summary (shown under the title and in lists)</label><textarea name="excerpt" rows="2" maxlength="300"><%= p.excerpt %></textarea></div>
+    <div class="field"><label>Article</label>
+      <textarea name="body" id="f-body" rows="26" class="mono small" placeholder="Write in paragraphs. Formatting:
+## Section heading
+### Sub heading
+- bullet item
+1. numbered item
+**bold**, *italic*, [link text](/courses) or [site](https://example.com)
+> quote
+| table | header |"><%= p.body %></textarea>
+      <span class="hint">Blank line between paragraphs. Use <code>## </code> for section headings: they become the table of contents. Link to your courses with <code>[text](/courses/slug)</code>.</span></div>
+  </div>
+  <div>
+    <div class="card">
+      <h3 class="mt-0">Publish</h3>
+      <div class="field"><label>Status</label><select name="status"><option value="draft" <%= p.status !== 'published' ? 'selected' : '' %>>Draft</option><option value="published" <%= p.status === 'published' ? 'selected' : '' %>>Published</option></select></div>
+      <div class="field"><label>Publish date &amp; time (Dhaka)</label><input type="datetime-local" name="published_at" value="<%= localWhen %>"><span class="hint">A future date schedules the article.</span></div>
+      <div class="grid g2">
+        <div class="field"><label>Category</label><select name="category"><% cats.forEach((c) => { %><option <%= p.category === c ? 'selected' : '' %>><%= c %></option><% }) %></select></div>
+        <div class="field"><label>Language</label><select name="lang"><option value="en" <%= p.lang !== 'bn' ? 'selected' : '' %>>English</option><option value="bn" <%= p.lang === 'bn' ? 'selected' : '' %>>বাংলা</option></select></div>
+      </div>
+      <div class="field"><label>Author</label><input name="author" value="<%= p.author %>" maxlength="100"></div>
+      <label class="check"><input type="checkbox" name="featured" <%= p.featured ? 'checked' : '' %>> Feature at the top of the blog</label>
+      <button class="btn btn-orange btn-block mt-2">Save</button>
+    </div>
+    <div class="card mt-2">
+      <h3 class="mt-0">Cover image</h3>
+      <input type="file" name="cover_file" accept="image/jpeg,image/png,image/webp"><span class="hint">1376 × 768 (16:9), under 300 KB is best.</span>
+      <% if (p.cover) { %><img class="thumb-preview" src="<%= util.img(p.cover) %>" alt=""><% } %>
+      <input type="hidden" name="cover" value="<%= p.cover || '' %>">
+      <div class="field mt-1"><label>Image description (alt text)</label><input name="cover_alt" value="<%= p.cover_alt %>" maxlength="200" placeholder="What the picture shows"></div>
+    </div>
+    <div class="card mt-2">
+      <h3 class="mt-0">Google &amp; SEO</h3>
+      <div class="field"><label>Focus keyword</label><input name="focus_keyword" id="f-kw" value="<%= p.focus_keyword %>" maxlength="100" placeholder="e.g. AI training in Bangladesh"></div>
+      <div class="field"><label>URL</label><div class="row" style="gap:.3rem"><span class="xs muted">/blog/</span><input name="slug" value="<%= p.slug %>" maxlength="100" placeholder="auto from title" style="flex:1"></div></div>
+      <div class="field"><label>SEO title <span class="xs muted" id="c-mt"></span></label><input name="meta_title" id="f-mt" value="<%= p.meta_title %>" maxlength="120" placeholder="Leave empty to use the title"></div>
+      <div class="field"><label>Meta description <span class="xs muted" id="c-md"></span></label><textarea name="meta_desc" id="f-md" rows="3" maxlength="320" placeholder="150–160 characters that make people click"><%= p.meta_desc %></textarea></div>
+      <div class="field"><label>Tags (comma separated)</label><input name="tags" value="<%= p.tags %>" maxlength="300"></div>
+      <div class="serp" id="serp"><div class="serp-url">mahfuzacademy.site › blog</div><div class="serp-title" id="serp-t"></div><div class="serp-desc" id="serp-d"></div></div>
+      <ul class="seo-check small" id="seo-check"></ul>
+    </div>
+  </div>
+</div>
+</form>
+<script src="/js/admin-post.js?v=<%= assetV %>" nonce="<%= nonce %>" defer></script>
+<%- include('partials/bottom') %>

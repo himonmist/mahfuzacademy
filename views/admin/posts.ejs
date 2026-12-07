@@ -1,0 +1,22 @@
+<%- include('partials/top') %>
+<div class="row between">
+  <div><h1 class="mt-0">Blog</h1><p class="muted mt-0">Articles bring visitors from Google and AI search. Two good articles a week is a strong pace.</p></div>
+  <div class="row"><a class="btn btn-sm btn-ghost" href="/blog" target="_blank" rel="noopener">View blog ↗</a><a class="btn btn-sm btn-orange" href="/admin/posts/new">+ New article</a></div>
+</div>
+<div class="card table-scroll mt-2"><table class="t">
+  <tr><th>Title</th><th>Category</th><th>Status</th><th>Words</th><th>Views</th><th>Published</th><th></th></tr>
+  <% posts.forEach((p) => { const live = p.status === 'published' && new Date(p.published_at) <= new Date(); %>
+  <tr>
+    <td><a href="/admin/posts/<%= p.id %>/edit"><b><%= p.title %></b></a><% if (p.featured) { %> <span class="pill">★ featured</span><% } %><br><span class="xs muted">/blog/<%= p.slug %></span></td>
+    <td><%= p.category %></td>
+    <td><span class="pill <%= live ? 'green' : p.status === 'published' ? 'orange' : '' %>"><%= live ? 'live' : p.status === 'published' ? 'scheduled' : 'draft' %></span></td>
+    <td><%= blog.words(p.body) %></td>
+    <td><%= p.views %></td>
+    <td class="xs"><%= p.published_at ? util.fmtDateTime(p.published_at) : '—' %></td>
+    <td class="row"><a class="btn btn-sm btn-ghost" href="/blog/<%= p.slug %>" target="_blank" rel="noopener">View</a>
+      <form method="post" action="/admin/posts/<%= p.id %>/delete" data-confirm="Delete this article permanently?"><%- include('partials/csrf') %><button class="btn btn-sm btn-danger">Delete</button></form></td>
+  </tr>
+  <% }) %>
+  <% if (!posts.length) { %><tr><td colspan="7" class="muted">No articles yet.</td></tr><% } %>
+</table></div>
+<%- include('partials/bottom') %>

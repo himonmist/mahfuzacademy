@@ -137,5 +137,13 @@
     </div>
   </div>
 </section>
+<% if (posts.length) { %>
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><div><span class="kicker">From the blog</span><h2>Practical <em class="hl">AI</em> guides</h2></div><a class="btn btn-ghost btn-sm" href="/blog">All articles →</a></div>
+    <div class="post-grid three"><% posts.forEach((r) => { %><article class="post-card"><a class="pc-img" href="/blog/<%= r.slug %>"><img src="<%= util.img(r.cover) %>" alt="<%= r.cover_alt || r.title %>" loading="lazy"></a><div class="pc-body"><div class="xs muted"><%= r.category %> · <%= blog.readingMinutes(r.body) %> min read</div><h3><a href="/blog/<%= r.slug %>"><%= r.title %></a></h3><p class="small muted"><%= blog.excerptOf(r) %></p></div></article><% }) %></div>
+  </div>
+</section>
+<% } %>
 <%- include('partials/faq', { faq, heading: 'AI training in Bangladesh: common questions' }) %>
 <%- include('partials/foot') %>

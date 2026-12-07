@@ -51,10 +51,23 @@ async function boot() {
     }
   }
   await contactDefaults();
+  await seedBlog();
 }
 
 /** Contact number 01847347832 (WhatsApp too). Only replaces the old default, never a number set in Admin → Settings. */
 const CONTACT_PHONE = '+880 1847 347 832';
+/** Adds the launch articles once (first boot after the blog was added), on a publishing schedule. */
+async function seedBlog() {
+  if (await one("SELECT value FROM settings WHERE key = 'blog_seed_v1'")) return;
+  const articles = require('./blog-articles');
+  for (const a of articles) {
+    if (await one('SELECT id FROM posts WHERE slug = ?', a.slug)) continue;
+    const when = new Date(Date.now() + a.day * 86400000 - 60000).toISOString();
+    await run(`INSERT INTO posts (title, slug, excerpt, body, cover, cover_alt, category, tags, meta_title, meta_desc, focus_keyword, status, featured, published_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)`, a.title, a.slug, a.excerpt, a.body, a.cover, a.cover_alt, a.category, a.tags, a.meta_title, a.meta_desc, a.focus_keyword, a.featured || 0, when);
+  }
+  await run("INSERT INTO settings (key, value) VALUES ('blog_seed_v1', ?) ON CONFLICT (key) DO NOTHING", new Date().toISOString());
+}
 async function contactDefaults() {
   const old = await one("SELECT value FROM settings WHERE key = 'contact_phone'");
   if (!old || !old.value || old.value === '+880 1716 510 858') {
@@ -178,6 +191,7 @@ app.use((req, res, next) => {
 
 app.use(require('../routes/public'));
 app.use(require('../routes/support'));
+app.use(require('../routes/blog'));
 app.use(require('../routes/account'));
 app.use(require('../routes/checkout'));
 app.use(require('../routes/student'));

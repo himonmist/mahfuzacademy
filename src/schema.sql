@@ -380,3 +380,27 @@ CREATE TABLE IF NOT EXISTS enquiries (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_enquiries_status ON enquiries(status, created_at)
+;
+CREATE TABLE IF NOT EXISTS posts (
+  id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  excerpt TEXT,
+  body TEXT NOT NULL DEFAULT '',
+  cover TEXT,
+  cover_alt TEXT,
+  category TEXT NOT NULL DEFAULT 'AI Skills',
+  tags TEXT,
+  meta_title TEXT,
+  meta_desc TEXT,
+  focus_keyword TEXT,
+  author TEXT NOT NULL DEFAULT 'MD Hasan Mahfuz',
+  lang TEXT NOT NULL DEFAULT 'en',
+  status TEXT NOT NULL DEFAULT 'draft',
+  featured INTEGER NOT NULL DEFAULT 0,
+  views INTEGER NOT NULL DEFAULT 0,
+  published_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status, published_at)

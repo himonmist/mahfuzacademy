@@ -11,16 +11,17 @@ const seo = require('../src/seo');
 const router = express.Router();
 
 router.get('/', async (req, res) => {
-  const [featured, cats, upcoming, books, stats, reviews] = await Promise.all([
+  const [featured, cats, upcoming, books, stats, reviews, posts] = await Promise.all([
     catalog.listCourses({ limit: 8 }),
     catalog.categories(),
     all(`SELECT id, title, slug, delivery_mode, start_date, venue, thumbnail FROM courses WHERE status = 'published' AND delivery_mode <> 'online' AND start_date >= ? ORDER BY start_date LIMIT 4`, util.today()),
     catalog.products({ limit: 4 }),
     one(`SELECT (SELECT COUNT(*) FROM courses WHERE status = 'published') AS courses, (SELECT COUNT(*) FROM users) AS learners, (SELECT COUNT(*) FROM certificates) AS certs`),
     all(`SELECT r.rating, r.comment, u.name, c.title FROM reviews r JOIN users u ON u.id = r.user_id JOIN courses c ON c.id = r.course_id WHERE r.status = 'visible' AND r.rating >= 4 AND length(coalesce(r.comment,'')) > 20 ORDER BY r.id DESC LIMIT 6`),
+    all("SELECT title, slug, cover, cover_alt, category, excerpt, body, published_at FROM posts WHERE status = 'published' AND published_at <= now() ORDER BY featured DESC, published_at DESC LIMIT 3").catch(() => []),
   ]);
   res.locals.jsonld.push(seo.organization(res.locals.site), seo.website(), seo.faq(seo.FAQ));
-  res.render('home', { featured, cats, upcoming, books, stats, reviews, faq: seo.FAQ });
+  res.render('home', { featured, cats, upcoming, books, stats, reviews, posts, blog: require('../src/blog'), faq: seo.FAQ });
 });
 
 router.get('/courses', async (req, res) => {
@@ -92,9 +93,10 @@ router.get('/ai-training-bangladesh', async (req, res) => {
 });
 
 router.get('/sitemap.xml', async (req, res) => {
-  const [courses, products] = await Promise.all([
+  const [courses, products, posts] = await Promise.all([
     all("SELECT slug, thumbnail, created_at FROM courses WHERE status = 'published' ORDER BY id DESC"),
     all("SELECT slug, cover, created_at FROM products WHERE status = 'published' ORDER BY id DESC").catch(() => []),
+    all("SELECT slug, cover, updated_at FROM posts WHERE status = 'published' AND published_at <= now() ORDER BY published_at DESC").catch(() => []),
   ]);
   const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : undefined);
   const entries = [
@@ -103,6 +105,8 @@ router.get('/sitemap.xml', async (req, res) => {
     { loc: '/courses', freq: 'daily', priority: '0.9' },
     { loc: '/trainer', freq: 'monthly', priority: '0.8', image: '/img/trainer.jpg' },
     { loc: '/contact', freq: 'monthly', priority: '0.6' },
+    { loc: '/blog', freq: 'daily', priority: '0.8' },
+    ...posts.map((b) => ({ loc: `/blog/${b.slug}`, freq: 'monthly', priority: '0.7', lastmod: day(b.updated_at), image: b.cover ? util.img(b.cover) : undefined })),
     { loc: '/store', freq: 'weekly', priority: '0.6' },
     { loc: '/verify', freq: 'yearly', priority: '0.4' },
     ...courses.map((c) => ({ loc: `/courses/${c.slug}`, freq: 'weekly', priority: '0.8', lastmod: day(c.created_at), image: c.thumbnail ? util.img(c.thumbnail) : undefined })),
@@ -112,8 +116,11 @@ router.get('/sitemap.xml', async (req, res) => {
 });
 
 router.get('/llms.txt', async (req, res) => {
-  const courses = await all("SELECT title, slug, subtitle, price, sale_price, delivery_mode, start_date FROM courses WHERE status = 'published' ORDER BY featured DESC, id DESC LIMIT 50");
-  res.type('text/plain; charset=utf-8').set('Cache-Control', 'public, max-age=3600').send(seo.llms(res.locals.site || {}, courses));
+  const [courses, posts] = await Promise.all([
+    all("SELECT title, slug, subtitle, price, sale_price, delivery_mode, start_date FROM courses WHERE status = 'published' ORDER BY featured DESC, id DESC LIMIT 50"),
+    all("SELECT title, slug, excerpt FROM posts WHERE status = 'published' AND published_at <= now() ORDER BY published_at DESC LIMIT 30").catch(() => []),
+  ]);
+  res.type('text/plain; charset=utf-8').set('Cache-Control', 'public, max-age=3600').send(seo.llms(res.locals.site || {}, courses, posts));
 });
 
 /** Organizer / sponsor logos — only files uploaded as course branding are served (not signatures or content). */

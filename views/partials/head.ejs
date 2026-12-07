@@ -30,6 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css?v=<%= assetV %>">
+<link rel="alternate" type="application/rss+xml" title="MahfuzAcademy Blog" href="/blog/feed.xml">
 </head>
 <body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
 <% if (typeof bare === 'undefined' || !bare) { %>
@@ -43,6 +44,7 @@
       <a href="/store" class="<%= path.startsWith('/store') ? 'on' : '' %>">eBooks</a>
       <a href="/trainer" class="<%= path === '/trainer' ? 'on' : '' %>">Trainer</a>
       <a href="/verify" class="<%= path.startsWith('/verify') ? 'on' : '' %>">Verify</a>
+      <a href="/blog" class="<%= path.startsWith('/blog') ? 'on' : '' %>">Blog</a>
       <a href="/contact" class="<%= path === '/contact' ? 'on' : '' %>">Contact</a>
       <% if (user) { %>
         <a href="/me" class="<%= path.startsWith('/me') ? 'on' : '' %>">My learning</a>

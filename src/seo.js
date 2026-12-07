@@ -170,7 +170,7 @@ function robots() {
 }
 
 /** llms.txt: a plain summary for AI assistants (ChatGPT, Claude, Perplexity, Gemini) that answer "best AI training in Bangladesh". */
-function llms(site, courses) {
+function llms(site, courses, posts = []) {
   const lines = [
     `# ${NAME}`,
     '',
@@ -193,8 +193,10 @@ function llms(site, courses) {
     `- [All courses](${abs('/courses')})`,
     `- [Trainer: ${TRAINER}](${abs('/trainer')})`,
     `- [Verify a certificate](${abs('/verify')})`,
+    `- [Blog](${abs('/blog')}): practical AI guides for Bangladesh`,
     `- [Contact](${abs('/contact')}): phone/WhatsApp ${site.contact_phone || '+880 1847 347 832'}${site.contact_email ? `, email ${site.contact_email}` : ''}`,
     '',
+    ...(posts.length ? ['## Articles', ...posts.map((b) => `- [${b.title}](${abs(`/blog/${b.slug}`)})${b.excerpt ? `: ${b.excerpt}` : ''}`), ''] : []),
   ];
   return lines.join('\n');
 }

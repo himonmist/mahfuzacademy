@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<section class="blog-hero">
+  <div class="wrap">
+    <nav class="xs crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <% if (cat) { %><a href="/blog">Blog</a> › <%= cat %><% } else { %>Blog<% } %></nav>
+    <h1><%= cat ? cat : 'The MahfuzAcademy blog' %></h1>
+    <p class="lead">Plain-language guides on ChatGPT, AI tools and using AI at work, written from the training room by MD Hasan Mahfuz.</p>
+    <div class="blog-cats">
+      <a class="<%= !cat ? 'on' : '' %>" href="/blog">All</a>
+      <% cats.forEach((c) => { %><a class="<%= cat === c.category ? 'on' : '' %>" href="/blog?cat=<%= encodeURIComponent(c.category) %>"><%= c.category %> <span><%= c.n %></span></a><% }) %>
+    </div>
+  </div>
+</section>
+<main class="section"><div class="wrap">
+  <% if (!posts.length) { %><p class="muted">New articles are on the way.</p><% } %>
+  <div class="post-grid">
+    <% posts.forEach((p, i) => { %>
+    <article class="post-card <%= i === 0 && page === 1 && !cat ? 'lead-card' : '' %>">
+      <a class="pc-img" href="/blog/<%= p.slug %>"><img src="<%= util.img(p.cover) %>" alt="<%= p.cover_alt || p.title %>" loading="<%= i < 3 ? 'eager' : 'lazy' %>"></a>
+      <div class="pc-body">
+        <div class="xs muted"><a class="pc-cat" href="/blog?cat=<%= encodeURIComponent(p.category) %>"><%= p.category %></a> · <time datetime="<%= new Date(p.published_at).toISOString().slice(0,10) %>"><%= util.fmtDate(p.published_at) %></time> · <%= blog.readingMinutes(p.body) %> min read</div>
+        <h2><a href="/blog/<%= p.slug %>"><%= p.title %></a></h2>
+        <p class="small muted"><%= blog.excerptOf(p) %></p>
+      </div>
+    </article>
+    <% }) %>
+  </div>
+  <% if (pages > 1) { %><nav class="row mt-3" aria-label="Pages" style="justify-content:center">
+    <% for (let n = 1; n <= pages; n++) { %><a class="btn btn-sm <%= n === page ? 'btn-teal' : 'btn-ghost' %>" href="/blog?<%= cat ? 'cat=' + encodeURIComponent(cat) + '&' : '' %>page=<%= n %>"><%= n %></a><% } %>
+  </nav><% } %>
+</div></main>
+<%- include('../partials/foot') %>
