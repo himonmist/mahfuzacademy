@@ -168,3 +168,24 @@ test('learners and visitors cannot change designs or upload logos', async () => 
   const res = await admin.req('POST', `/admin/courses/${cid}/certificate`, { body: fd });
   assert.equal(res.status, 403);
 });
+
+test('course thumbnail can be uploaded from the computer and survives later saves', async () => {
+  const cid = await createCourse({ thumbnail: 'Training Program in Malaysia.jpeg' }, { thumbnail_file: logo([20, 60, 120]) });
+  let c = await db.one('SELECT * FROM courses WHERE id = ?', cid);
+  assert.match(c.thumbnail, /^\/brand\/\d+$/, 'upload wins over a typed file name');
+  const img = await new Client().get(c.thumbnail);
+  assert.equal(img.status, 200);
+  assert.match(img.headers.get('content-type'), /image\/png/);
+  const page = await new Client().get(`/courses/${c.slug}`);
+  assert.ok(page.text.includes(`src="${c.thumbnail}"`));
+  // saving the form again without a new file keeps the uploaded image
+  const r = await admin.postMultipart(`/admin/courses/${cid}`, { ...base, title: c.title, thumbnail: c.thumbnail }, {});
+  assert.equal(r.status, 302);
+  assert.equal((await db.one('SELECT thumbnail FROM courses WHERE id = ?', cid)).thumbnail, c.thumbnail);
+  // anything that is not an image is refused
+  const bad = await admin.postMultipart(`/admin/courses/${cid}`, { ...base, title: c.title }, { thumbnail_file: { buffer: Buffer.from('%PDF-1.4 nope'), filename: 'x.pdf', type: 'application/pdf' } });
+  assert.equal(bad.status, 400);
+  assert.match(bad.text, /Thumbnail: please upload a JPG, PNG or WebP image/);
+  c = await db.one('SELECT thumbnail FROM courses WHERE id = ?', cid);
+  assert.match(c.thumbnail, /^\/brand\/\d+$/);
+});

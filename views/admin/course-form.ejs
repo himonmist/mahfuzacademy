@@ -18,7 +18,11 @@
     <div class="field"><label>Who this is for (one per line)</label><textarea name="audience" rows="5"><%= c.audience || '' %></textarea></div>
   </div>
   <div class="grid g3">
-    <div class="field"><label>Thumbnail</label><input name="thumbnail" value="<%= c.thumbnail || '' %>" placeholder="image file name from hasanmahfuz.site or https://…"></div>
+    <div class="field"><label>Thumbnail / banner image</label>
+      <input type="file" name="thumbnail_file" accept="image/jpeg,image/png,image/webp">
+      <span class="hint">Upload JPG, PNG or WebP up to 5 MB. Best size 1376 × 768 (16:9).</span>
+      <% if (c.thumbnail) { %><img class="thumb-preview" src="<%= util.img(c.thumbnail) %>" alt="Current thumbnail"><% } %>
+      <details class="mt-1"><summary class="xs muted">Or use an image link</summary><input name="thumbnail" value="<%= c.thumbnail || '' %>" placeholder="https://… (leave as is when uploading)"></details></div>
     <div class="field"><label>Promo video</label><input name="promo_video_url" value="<%= c.promo_video_url || '' %>" placeholder="YouTube / Vimeo link"></div>
     <div class="field"><label>Instructor</label><input name="instructor_name" value="<%= c.instructor_name || '' %>"></div>
   </div>

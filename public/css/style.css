@@ -416,3 +416,4 @@ a.contact-card:hover{border-color:#0E7C86}
 @media (max-width:520px){.help-dock{right:12px;bottom:12px}.chat-panel{right:12px;left:12px;width:auto;bottom:80px}}
 @media print{.help-dock{display:none}}
 .mb-1{margin-bottom:1rem}
+.thumb-preview{display:block;margin-top:.5rem;width:100%;max-width:280px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb}

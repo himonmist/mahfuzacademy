@@ -22,19 +22,24 @@ const optHours = (v) => { const n = Number(String(v ?? '').trim()); return Strin
 
 // Organizer logo, sponsor logos and the certificate signature: small PNG/JPEG images.
 const SPONSOR_SLOTS = certs.MAX_SPONSORS;
-const brandUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: SPONSOR_SLOTS + 2, fields: 120 } })
-  .fields([{ name: 'organizer_logo', maxCount: 1 }, { name: 'signature', maxCount: 1 }, ...Array.from({ length: SPONSOR_SLOTS }, (_, i) => ({ name: `sponsor_logo_${i}`, maxCount: 1 }))]);
+const THUMB_MB = 5;
+const brandUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: THUMB_MB * 1024 * 1024, files: SPONSOR_SLOTS + 3, fields: 120 } })
+  .fields([{ name: 'thumbnail_file', maxCount: 1 }, { name: 'organizer_logo', maxCount: 1 }, { name: 'signature', maxCount: 1 }, ...Array.from({ length: SPONSOR_SLOTS }, (_, i) => ({ name: `sponsor_logo_${i}`, maxCount: 1 }))]);
 const fileOf = (req, field) => (req.files && req.files[field] && req.files[field][0]) || null;
 /** Saves an uploaded logo; returns { id } / { error } / {} when nothing was uploaded. */
-async function saveBrandImage(file, label) {
+const isWebp = (b) => Boolean(b && b.length > 12 && b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP');
+async function saveBrandImage(file, label, webpOk = false) {
   if (!file || !file.size) return {};
-  if (!storage.isPngOrJpeg(file.buffer)) return { error: `${label}: please upload a PNG or JPG image.` };
+  if (!storage.isPngOrJpeg(file.buffer) && !(webpOk && isWebp(file.buffer))) return { error: `${label}: please upload a PNG or JPG image.` };
   return storage.saveFile(file.buffer, file.originalname, { allowed: ['image'], scope: 'brand' });
 }
 
 /** Organizer logo + sponsors from the course form (uploads are validated by badLogo first). */
 async function saveBranding(req, courseId, current = {}) {
   const b = req.body;
+  // Course thumbnail / banner uploaded from the computer: served publicly at /brand/<id>.
+  const thumb = await saveBrandImage(fileOf(req, 'thumbnail_file'), 'Thumbnail', true);
+  if (thumb.id) await run('UPDATE courses SET thumbnail = ? WHERE id = ?', `/brand/${thumb.id}`, courseId);
   // Replaced or removed logos are kept in storage: certificates already issued still show them.
   // organizer logo
   let logoId = current.organizer_logo_id || null;
@@ -89,7 +94,7 @@ function courseFields(b) {
     price: Math.max(0, util.int(b.price, 0)),
     sale_price: optInt(b.sale_price),
     seats: optInt(b.seats) || null,
-    thumbnail: /^(https:\/\/[^\s"'<>]+|\/img\/[\w./-]+)$/.test(util.str(b.thumbnail, 500)) ? util.str(b.thumbnail, 500) : (/^[\w%() .-]+\.(jpe?g|png|webp|jfif)$/i.test(util.str(b.thumbnail, 200)) ? util.str(b.thumbnail, 200) : null),
+    thumbnail: /^(https:\/\/[^\s"'<>]+|\/img\/[\w./-]+|\/brand\/\d+)$/.test(util.str(b.thumbnail, 500)) ? util.str(b.thumbnail, 500) : (/^[\w%() .-]+\.(jpe?g|png|webp|jfif)$/i.test(util.str(b.thumbnail, 200)) ? util.str(b.thumbnail, 200) : null),
     promo_video_url: storage.embedUrl(b.promo_video_url) ? util.str(b.promo_video_url, 300) : null,
     instructor_name: util.str(b.instructor_name, 100) || 'MD Hasan Mahfuz',
     status: ['draft', 'published', 'archived'].includes(b.status) ? b.status : 'draft',
@@ -124,7 +129,14 @@ router.get('/courses/new', async (req, res) => {
 });
 
 const badLogo = (req) => {
-  for (const list of Object.values(req.files || {})) for (const f of list) if (f.size && !storage.isPngOrJpeg(f.buffer)) return `${f.fieldname === 'organizer_logo' ? 'Organizer logo' : 'Sponsor logo'}: please upload a PNG or JPG image.`;
+  for (const list of Object.values(req.files || {})) {
+    for (const f of list) {
+      if (!f.size) continue;
+      if (f.fieldname === 'thumbnail_file') { if (!storage.isPngOrJpeg(f.buffer) && !isWebp(f.buffer)) return 'Thumbnail: please upload a JPG, PNG or WebP image.'; continue; }
+      if (!storage.isPngOrJpeg(f.buffer)) return `${f.fieldname === 'organizer_logo' ? 'Organizer logo' : 'Sponsor logo'}: please upload a PNG or JPG image.`;
+      if (f.size > 2 * 1024 * 1024) return `${f.fieldname === 'organizer_logo' ? 'Organizer logo' : 'Sponsor logo'}: please keep logos under 2 MB.`;
+    }
+  }
   return null;
 };
 
