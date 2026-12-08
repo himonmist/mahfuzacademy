@@ -9,27 +9,27 @@
 %>
 <p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
 <div class="row between">
-  <div><h1 class="mt-0">Reports</h1><p class="muted mt-0">SICIP-BACCO format reports, filled from this course's classes and dates. Every download uses the latest data.</p></div>
+  <div><h1 class="mt-0">Reports</h1><p class="muted mt-0">SICIP-BACCO forms in the official layout, filled from this course's classes, dates and trainer guides. Every download uses the latest data.</p></div>
 </div>
 
-<div class="report-cards mt-2">
+<div class="report-cards two mt-2">
   <div class="card">
     <div class="xs muted">Report 1 · <%= d.s.td_code %></div>
     <h3 class="mt-0">Training Calendar</h3>
-    <p class="small muted">Batch details, then Day-1 to Day-<%= d.days.length %> with module, date, learning outcomes, location, method and tools, in pages of 12 / 16 / 16 rows with key notes.</p>
-    <a class="btn btn-orange btn-sm" href="/admin/courses/<%= c.id %>/reports/calendar.xlsx">⬇ Download Excel</a>
+    <p class="small muted">Page-1 with batch details and Day-1 to Day-12, Page-2 (Day-13 to 28), Page-3 (Day-29 to <%= d.days.length %>) with key notes, and the Synopsis of Training Calendar on the last page, in one A4 landscape sheet.</p>
+    <a class="btn btn-orange btn-sm" href="/admin/courses/<%= c.id %>/reports/calendar.xlsx">⬇ Download TD-10 Excel</a>
   </div>
   <div class="card">
-    <div class="xs muted">Report 2</div>
-    <h3 class="mt-0">Synopsis of Training Calendar</h3>
-    <p class="small muted">Class counts, start, FA and end dates, TMS and PIU report dates, holidays, and the Prepared / Checked / Reviewed / Forwarded / Approved blocks.</p>
-    <a class="btn btn-orange btn-sm" href="/admin/courses/<%= c.id %>/reports/synopsis.xlsx">⬇ Download Excel</a>
-  </div>
-  <div class="card">
-    <div class="xs muted">Both</div>
-    <h3 class="mt-0">One workbook, two sheets</h3>
-    <p class="small muted">Training Calendar and Synopsis together, ready to print on A4.</p>
-    <a class="btn btn-teal btn-sm" href="/admin/courses/<%= c.id %>/reports/both.xlsx">⬇ Download both</a>
+    <div class="xs muted">Report 2 · TD-11</div>
+    <h3 class="mt-0">Lesson Plan</h3>
+    <p class="small muted">One lesson plan per class: course, module, competence, lesson, duration, date/time, objectives, and the lesson steps with minutes, teaching method and training aids (from each class's trainer guide session flow).</p>
+    <div class="row gap" style="flex-wrap:wrap">
+      <a class="btn btn-orange btn-sm" href="/admin/courses/<%= c.id %>/reports/lesson-plan.xlsx">⬇ All classes (one sheet each)</a>
+      <form method="get" action="/admin/courses/<%= c.id %>/reports/lesson-plan.xlsx" class="row gap">
+        <select name="day" aria-label="Class"><% d.days.filter((x) => x.has_module).forEach((x) => { %><option value="<%= x.day %>">Day-<%= x.day %><%= x.title ? ': ' + util.str(x.title, 40) : '' %></option><% }) %></select>
+        <button class="btn btn-teal btn-sm">⬇ One class</button>
+      </form>
+    </div>
   </div>
 </div>
 
@@ -65,12 +65,12 @@
       <%- text('default_method', 'Teaching method (all days)') %>
       <%- text('default_tools', 'Teaching tools / aids (all days)') %>
       <%- num('days_total', 'Number of training days') %>
+      <%- text('competence', 'Competence (TD-11, all classes)', { ph: 'Module name of each class' }) %>
     </div>
     <div class="grid g2">
-      <div class="field"><label>Left logo</label><select name="left_logo"><option value="">— none —</option><% d.brands.forEach((b) => { %><option value="<%= b.logo_id %>" <%= String(d.s.left_logo) === String(b.logo_id) ? 'selected' : '' %>><%= b.name %></option><% }) %></select></div>
-      <div class="field"><label>Right logo</label><select name="right_logo"><option value="">— none —</option><% d.brands.forEach((b) => { %><option value="<%= b.logo_id %>" <%= String(d.s.right_logo) === String(b.logo_id) ? 'selected' : '' %>><%= b.name %></option><% }) %></select></div>
+      <div class="field"><label>Left logo</label><select name="left_logo"><option value="">Official SICIP logo</option><% d.brands.forEach((b) => { %><option value="<%= b.logo_id %>" <%= String(d.s.left_logo) === String(b.logo_id) ? 'selected' : '' %>><%= b.name %></option><% }) %></select></div>
+      <div class="field"><label>Right logo</label><select name="right_logo"><option value="">Official BACCO logo</option><% d.brands.forEach((b) => { %><option value="<%= b.logo_id %>" <%= String(d.s.right_logo) === String(b.logo_id) ? 'selected' : '' %>><%= b.name %></option><% }) %></select></div>
     </div>
-    <% if (!d.brands.length) { %><p class="xs muted">Add the SICIP and BACCO logos as organizer / sponsors in <a href="/admin/courses/<%= c.id %>/edit">course details</a> to show them on the reports.</p><% } %>
   </div>
 
   <div class="card mt-2">
@@ -99,9 +99,9 @@
 
   <div class="card mt-2">
     <h3 class="mt-0">Day by day</h3>
-    <p class="xs muted mt-0">Grey text is filled automatically from the class (title, release date, lesson headings, venue). Type only where the report needs something different.</p>
+    <p class="xs muted mt-0">Grey text is filled automatically from the class (title, release date, lesson headings, venue). Learning outcomes also become the TD-11 lesson objectives. Type only where the report needs something different.</p>
     <div class="table-scroll"><table class="t report-grid">
-      <tr><th>Day</th><th>Module-ID</th><th>Module name</th><th>Training date</th><th>Elements / learning outcomes</th><th>Location</th><th>Method</th><th>Tools</th></tr>
+      <tr><th>Day</th><th>Module-ID</th><th>Module name</th><th>Training date</th><th>Elements / learning outcomes</th><th>Location</th><th>Method</th><th>Tools</th><th>Competence (TD-11)</th></tr>
       <% auto.days.forEach((a) => { const o = sd[a.day] || {}; %>
       <tr class="<%= a.has_module ? '' : 'muted' %>">
         <td><b>Day-<%= a.day %></b></td>
@@ -112,6 +112,7 @@
         <td><input name="d<%= a.day %>_location" value="<%= o.location || '' %>" placeholder="<%= d.s.location %>"></td>
         <td><input name="d<%= a.day %>_method" value="<%= o.method || '' %>" placeholder="<%= d.s.default_method %>"></td>
         <td><input name="d<%= a.day %>_tools" value="<%= o.tools || '' %>" placeholder="<%= d.s.default_tools %>"></td>
+        <td><input name="d<%= a.day %>_competence" value="<%= o.competence || '' %>" placeholder="<%= a.competence %>"></td>
       </tr>
       <% }) %>
     </table></div>

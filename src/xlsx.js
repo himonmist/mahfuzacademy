@@ -154,10 +154,13 @@ class Worksheet {
 
   mergeCells(range) { const [s, e] = String(range).split(':'); if (e && e !== s) this.merges.push(`${s}:${e}`); }
 
-  /** tl: 0-based fractional { col, row }; ext: size in pixels. */
+  /** tl: 0-based { col, row } (fractional, or whole with colOff/rowOff in EMU); ext: size in pixels. */
   addImage(imageId, { tl, ext }) { this.images.push({ imageId, tl, ext }); }
 
-  getImages() { return this.images; }
+  /** A text box with a thin outline: { tl, ext, text, font: { name, size, bold, italic } }. */
+  addTextBox(opts) { this.images.push({ shape: true, ...opts }); }
+
+  getImages() { return this.images.filter((x) => !x.shape); }
 
   colWidth(i) { const c = this.columns[i]; return (c && c.width) || 8.43; }
 
@@ -181,12 +184,12 @@ class Worksheet {
       + `<sheetPr>${ps.fitToPage ? '<pageSetUpPr fitToPage="1"/>' : ''}</sheetPr>`
       + `<sheetViews><sheetView workbookViewId="0"${showGrid ? '' : ' showGridLines="0"'}/></sheetViews>`
       + `<sheetFormatPr defaultRowHeight="${this.properties.defaultRowHeight}" customHeight="1"/>`
-      + (this.columns.length ? `<cols>${this.columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${(c && c.width) || 8.43}" customWidth="1"/>`).join('')}</cols>` : '')
+      + (this.columns.length ? `<cols>${this.columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${(c && c.width) || 8.43}" customWidth="1"${c && c.hidden ? ' hidden="1"' : ''}/>`).join('')}</cols>` : '')
       + `<sheetData>${rowsXml}</sheetData>`
       + (this.merges.length ? `<mergeCells count="${this.merges.length}">${this.merges.map((r) => `<mergeCell ref="${r}"/>`).join('')}</mergeCells>` : '')
-      + (ps.horizontalCentered ? '<printOptions horizontalCentered="1"/>' : '')
+      + (ps.horizontalCentered || ps.verticalCentered ? `<printOptions${ps.horizontalCentered ? ' horizontalCentered="1"' : ''}${ps.verticalCentered ? ' verticalCentered="1"' : ''}/>` : '')
       + `<pageMargins left="${m.left ?? 0.7}" right="${m.right ?? 0.7}" top="${m.top ?? 0.75}" bottom="${m.bottom ?? 0.75}" header="${m.header ?? 0.3}" footer="${m.footer ?? 0.3}"/>`
-      + `<pageSetup paperSize="${ps.paperSize || 9}" orientation="${ps.orientation === 'landscape' ? 'landscape' : 'portrait'}"${ps.fitToPage ? ` fitToWidth="${ps.fitToWidth ?? 1}" fitToHeight="${ps.fitToHeight ?? 0}"` : ''}/>`
+      + `<pageSetup paperSize="${ps.paperSize || 9}"${ps.scale ? ` scale="${Math.max(10, Math.min(400, Math.round(ps.scale)))}"` : ''} orientation="${ps.orientation === 'landscape' ? 'landscape' : 'portrait'}"${ps.fitToPage ? ` fitToWidth="${ps.fitToWidth ?? 1}" fitToHeight="${ps.fitToHeight ?? 0}"` : ''}/>`
       + (breaks.length ? `<rowBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map((n) => `<brk id="${n}" max="16383" man="1"/>`).join('')}</rowBreaks>` : '')
       + (drawingRel ? `<drawing r:id="${drawingRel}"/>` : '')
       + '</worksheet>';
@@ -194,17 +197,27 @@ class Worksheet {
 
   drawingXml() {
     const EMU = 9525; // per pixel at 96 dpi
+    let pic = 0;
     const anchors = this.images.map((img, i) => {
       const col = Math.floor(img.tl.col); const row = Math.floor(img.tl.row);
       const colPx = Math.floor(this.colWidth(col) * 7 + 5);
       const rowPt = this.rowHeight(row + 1);
-      const colOff = Math.round((img.tl.col - col) * colPx * EMU);
-      const rowOff = Math.round((img.tl.row - row) * rowPt * 12700);
+      const colOff = img.tl.colOff !== undefined ? img.tl.colOff : Math.round((img.tl.col - col) * colPx * EMU);
+      const rowOff = img.tl.rowOff !== undefined ? img.tl.rowOff : Math.round((img.tl.row - row) * rowPt * 12700);
       const cx = Math.round(img.ext.width * EMU); const cy = Math.round(img.ext.height * EMU);
-      return `<xdr:oneCellAnchor><xdr:from><xdr:col>${col}</xdr:col><xdr:colOff>${colOff}</xdr:colOff><xdr:row>${row}</xdr:row><xdr:rowOff>${rowOff}</xdr:rowOff></xdr:from>`
-        + `<xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i + 2}" name="Logo ${i + 1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>`
-        + `<xdr:blipFill><a:blip r:embed="rId${i + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`
-        + `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`;
+      const from = `<xdr:from><xdr:col>${col}</xdr:col><xdr:colOff>${colOff}</xdr:colOff><xdr:row>${row}</xdr:row><xdr:rowOff>${rowOff}</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/>`;
+      const xfrm = `<a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`;
+      if (img.shape) {
+        const f = img.font || {};
+        return `<xdr:oneCellAnchor>${from}<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${i + 2}" name="Text ${i + 1}"/><xdr:cNvSpPr txBox="1"/></xdr:nvSpPr>`
+          + `<xdr:spPr>${xfrm}<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="12700"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></xdr:spPr>`
+          + '<xdr:txBody><a:bodyPr wrap="square" lIns="91425" tIns="45700" rIns="91425" bIns="45700" anchor="ctr" anchorCtr="0"/><a:lstStyle/>'
+          + `<a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="en-US" sz="${Math.round((Number(f.size) || 18) * 100)}" b="${f.bold ? 1 : 0}" i="${f.italic ? 1 : 0}"><a:solidFill><a:srgbClr val="000000"/></a:solidFill><a:latin typeface="${xml(f.name || 'Calibri')}"/></a:rPr><a:t>${xml(img.text)}</a:t></a:r></a:p></xdr:txBody></xdr:sp><xdr:clientData/></xdr:oneCellAnchor>`;
+      }
+      pic++;
+      return `<xdr:oneCellAnchor>${from}<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i + 2}" name="Logo ${pic}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>`
+        + `<xdr:blipFill><a:blip r:embed="rId${pic}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`
+        + `<xdr:spPr>${xfrm}</xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`;
     }).join('');
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
       + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
@@ -259,7 +272,7 @@ class Workbook {
         drawingRel = 'rId1';
         files.push([`xl/worksheets/_rels/sheet${n}.xml.rels`, rels([['rId1', 'drawing', `../drawings/drawing${drawingNo}.xml`]])]);
         files.push([`xl/drawings/drawing${drawingNo}.xml`, ws.drawingXml()]);
-        files.push([`xl/drawings/_rels/drawing${drawingNo}.xml.rels`, rels(ws.images.map((img, k) => [`rId${k + 1}`, 'image', `../media/image${img.imageId + 1}.${this.media[img.imageId].ext}`]))]);
+        files.push([`xl/drawings/_rels/drawing${drawingNo}.xml.rels`, rels(ws.getImages().map((img, k) => [`rId${k + 1}`, 'image', `../media/image${img.imageId + 1}.${this.media[img.imageId].ext}`]))]);
         ct.push(`<Override PartName="/xl/drawings/drawing${drawingNo}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`);
       }
       files.push([`xl/worksheets/sheet${n}.xml`, ws.toXml(styles, drawingRel)]);

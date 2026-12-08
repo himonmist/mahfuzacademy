@@ -1,12 +1,12 @@
 'use strict';
-/** Admin: course reports (Training Calendar + Synopsis) with settings and Excel downloads. */
+/** Admin: course reports (TD-10 Training Calendar with synopsis, TD-11 Lesson Plans) with settings and Excel downloads. */
 const express = require('express');
 const { one, run, logActivity } = require('../src/db');
 const reports = require('../src/reports');
 const util = require('../src/util');
 
 const router = express.Router();
-const KINDS = { calendar: 'Training-Calendar', synopsis: 'Training-Calendar-Synopsis', both: 'Training-Calendar-and-Synopsis' };
+const KINDS = { calendar: 'TD-10-Training-Calendar', 'lesson-plan': 'TD-11-Lesson-Plan' };
 
 router.get('/courses/:id/reports', async (req, res) => {
   const d = await reports.data(Number(req.params.id));
@@ -28,8 +28,9 @@ router.get('/courses/:id/reports/:kind.xlsx', async (req, res, next) => {
   if (!KINDS[req.params.kind]) return next();
   const c = await one('SELECT id, title FROM courses WHERE id = ?', Number(req.params.id));
   if (!c) return next();
-  const buf = await reports.workbook(c.id, req.params.kind);
-  const name = `${util.slugify(c.title, 'course').slice(0, 50)}-${KINDS[req.params.kind]}-${util.today()}.xlsx`;
+  const day = req.params.kind === 'lesson-plan' ? Math.max(0, Math.min(999, Number(req.query.day) || 0)) : 0;
+  const buf = await reports.workbook(c.id, req.params.kind, { day });
+  const name = `${util.slugify(c.title, 'course').slice(0, 50)}-${KINDS[req.params.kind]}${day ? `-Day-${day}` : ''}-${util.today()}.xlsx`;
   res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
   res.send(buf);
 });
