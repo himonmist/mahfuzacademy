@@ -87,6 +87,7 @@ class Styles {
     this.fonts = ['<font><sz val="11"/><name val="Calibri"/></font>'];
     this.borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
     this.xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+    this.fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
     this.index = new Map();
   }
 
@@ -98,20 +99,21 @@ class Styles {
   add(list, x) { let i = list.indexOf(x); if (i < 0) { list.push(x); i = list.length - 1; } return i; }
 
   id(cell) {
-    if (!cell.font && !cell.border && !cell.alignment) return 0;
+    if (!cell.font && !cell.border && !cell.alignment && !cell.fill) return 0;
+    const fillId = cell.fill && cell.fill.argb ? this.add(this.fills, `<fill><patternFill patternType="solid"><fgColor rgb="${xml(cell.fill.argb)}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
     const fontId = cell.font ? this.add(this.fonts, Styles.fontXml(cell.font)) : 0;
     const side = (k) => { const s = cell.border && cell.border[k]; return s ? `<${k} style="${xml(s.style || 'thin')}"><color rgb="${xml((s.color && s.color.argb) || 'FF000000')}"/></${k}>` : `<${k}/>`; };
     const borderId = cell.border ? this.add(this.borders, `<border>${side('left')}${side('right')}${side('top')}${side('bottom')}<diagonal/></border>`) : 0;
     const a = cell.alignment;
     const align = a ? `<alignment${a.horizontal ? ` horizontal="${xml(a.horizontal)}"` : ''}${a.vertical ? ` vertical="${a.vertical === 'middle' ? 'center' : xml(a.vertical)}"` : ''}${a.wrapText ? ' wrapText="1"' : ''}/>` : '';
-    const xf = `<xf numFmtId="0" fontId="${fontId}" fillId="0" borderId="${borderId}" xfId="0" applyFont="1" applyBorder="1"${align ? ' applyAlignment="1">' + align + '</xf>' : '/>'}`;
+    const xf = `<xf numFmtId="0" fontId="${fontId}" fillId="${fillId}" borderId="${borderId}" xfId="0" applyFont="1" applyBorder="1"${fillId ? ' applyFill="1"' : ''}${align ? ' applyAlignment="1">' + align + '</xf>' : '/>'}`;
     return this.add(this.xfs, xf);
   }
 
   toXml() {
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
       + `<fonts count="${this.fonts.length}">${this.fonts.join('')}</fonts>`
-      + '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+      + `<fills count="${this.fills.length}">${this.fills.join('')}</fills>`
       + `<borders count="${this.borders.length}">${this.borders.join('')}</borders>`
       + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
       + `<cellXfs count="${this.xfs.length}">${this.xfs.join('')}</cellXfs>`

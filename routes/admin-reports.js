@@ -4,6 +4,7 @@ const express = require('express');
 const { one, run, logActivity } = require('../src/db');
 const reports = require('../src/reports');
 const util = require('../src/util');
+const dayEval = require('../src/day-evaluation');
 
 const router = express.Router();
 const KINDS = { calendar: 'TD-10-Training-Calendar', 'lesson-plan': 'TD-11-Lesson-Plan' };
@@ -31,6 +32,37 @@ router.get('/courses/:id/reports/:kind.xlsx', async (req, res, next) => {
   const day = req.params.kind === 'lesson-plan' ? Math.max(0, Math.min(999, Number(req.query.day) || 0)) : 0;
   const buf = await reports.workbook(c.id, req.params.kind, { day });
   const name = `${util.slugify(c.title, 'course').slice(0, 50)}-${KINDS[req.params.kind]}${day ? `-Day-${day}` : ''}-${util.today()}.xlsx`;
+  res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
+  res.send(buf);
+});
+
+// ---------- Day-by-day participant evaluation and leaderboard ----------
+/** Day to show: ?day=N, else the latest day that has started, else Day 1. */
+function pickDay(ev, q) {
+  const n = Number(q);
+  if (ev.days.some((d) => d.day === n)) return n;
+  const started = ev.days.filter((d) => d.started);
+  return (started[started.length - 1] || ev.days[0] || { day: 1 }).day;
+}
+
+router.get('/courses/:id/evaluation', async (req, res) => {
+  const ev = await dayEval.load(Number(req.params.id));
+  if (!ev) return res.redirect('/admin/courses');
+  const day = pickDay(ev, req.query.day);
+  const view = req.query.view === 'leaderboard' ? 'leaderboard' : 'day';
+  const filter = ['done', 'remaining'].includes(req.query.filter) ? req.query.filter : 'all';
+  const report = dayEval.dayReport(ev, day);
+  const board = dayEval.leaderboard(ev, day);
+  const dayCounts = new Map(ev.days.map((d) => [d.day, ev.rows.filter((r) => r.days.get(d.day).status === 'done').length]));
+  res.render('admin/evaluation', { title: `Evaluation · ${ev.course.title}`, c: ev.course, ev, day, view, filter, report, board, dayCounts, band: dayEval.band });
+});
+
+router.get('/courses/:id/evaluation.xlsx', async (req, res, next) => {
+  const ev = await dayEval.load(Number(req.params.id));
+  if (!ev) return next();
+  const day = pickDay(ev, req.query.day);
+  const buf = await dayEval.workbook(ev, day);
+  const name = `${util.slugify(ev.course.title, 'course').slice(0, 50)}-Evaluation-Day-${day}-${util.today()}.xlsx`;
   res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
   res.send(buf);
 });

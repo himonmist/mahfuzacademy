@@ -1,0 +1,107 @@
+<%- include('partials/top') %>
+<%
+  const STATUS = { done: ['green', 'Done'], partial: ['orange', 'In progress'], not_started: ['red', 'Not started'], none: ['', '-'] };
+  const ATT = { present: ['green', 'Present'], pending: ['orange', 'Pending'], absent: ['red', 'Absent'], rejected: ['red', 'Rejected'] };
+  const medal = (r) => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r || '-');
+  const q = (o) => { const p = Object.assign({ day, view, filter }, o); return `?day=${p.day}&view=${p.view}${p.filter !== 'all' ? '&filter=' + p.filter : ''}`; };
+  const pct = (v) => (v === null || v === undefined ? '-' : v + '%');
+  const scoreCell = (s) => { const b = band(s); return s === null || s === undefined ? '<span class="muted">-</span>' : `<b style="color:${b.color}">${s}</b>`; };
+  const d = report && report.day;
+  const list = report ? report.list.filter((x) => filter === 'all' || (filter === 'done' ? x.status === 'done' : x.status !== 'done')) : [];
+%>
+<p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
+<div class="row between" style="flex-wrap:wrap;gap:.5rem">
+  <div><h1 class="mt-0">Participant evaluation</h1><p class="muted mt-0">Day by day: who finished the lessons, took the quiz, submitted the assignment and attended, and who is still remaining. Ranked by day score.</p></div>
+  <a class="btn btn-orange btn-sm" href="/admin/courses/<%= c.id %>/evaluation.xlsx?day=<%= day %>">⬇ Excel (Day <%= day %>, leaderboard, all days)</a>
+</div>
+
+<% if (!ev.days.length) { %>
+  <div class="card mt-2"><p class="mt-0">This course has no day-numbered classes yet. Import the course guide or give each class a day number to see the evaluation.</p></div>
+<% } else { %>
+<div class="card mt-2">
+  <div class="xs muted" style="margin-bottom:.4rem">Pick a day · the number is how many participants have fully done that day (of <%= ev.rows.length %>)</div>
+  <div class="eval-days">
+    <% ev.days.forEach((x) => { const n = dayCounts.get(x.day); %>
+      <a class="<%= x.day === day ? 'on' : '' %> <%= x.started ? '' : 'later' %>" href="<%= q({ day: x.day }) %>" title="<%= x.title %><%= x.date ? ' · ' + util.fmtDate(x.date) : '' %>">D<%= x.day %><small><%= x.started ? n : '·' %></small></a>
+    <% }) %>
+  </div>
+</div>
+
+<div class="eval-tabs mt-2">
+  <a class="<%= view === 'day' ? 'on' : '' %>" href="<%= q({ view: 'day' }) %>">📋 Day <%= day %> report</a>
+  <a class="<%= view === 'leaderboard' ? 'on' : '' %>" href="<%= q({ view: 'leaderboard' }) %>">🏆 Leaderboard (Day 1 to <%= day %>)</a>
+</div>
+
+<% if (view === 'day') { const k = report.counts; %>
+  <div class="card mt-1">
+    <div class="row between" style="flex-wrap:wrap;gap:.5rem">
+      <div><span class="daytag">DAY <%= d.day %></span><b><%= d.title %></b><% if (d.date) { %> <span class="muted small">· <%= util.fmtDate(d.date) %></span><% } %><% if (!d.started) { %> <span class="pill orange">not started yet</span><% } %></div>
+      <div class="xs muted"><%= d.items.length %> required lesson<%= d.items.length === 1 ? '' : 's' %> · <%= d.quizzes.length %> quiz · <%= d.assignments.length %> assignment<%= ev.takesAttendance && d.hasSession ? ' · attendance' : '' %></div>
+    </div>
+    <div class="eval-stats mt-1">
+      <div><b><%= k.done %></b><span>fully done</span></div>
+      <div><b><%= k.partial %></b><span>in progress</span></div>
+      <div><b><%= k.notStarted %></b><span>not started</span></div>
+      <% if (ev.takesAttendance && d.hasSession) { %><div><b><%= k.present %></b><span>present</span></div><% } %>
+      <% if (d.items.length) { %><div><b><%= k.contentDone %></b><span>finished lessons</span></div><% } %>
+      <% if (d.quizzes.length) { %><div><b><%= k.quizTaken %></b><span>took the quiz · avg <%= pct(k.avgQuiz) %></span></div><% } %>
+      <% if (d.assignments.length) { %><div><b><%= k.submitted %></b><span>submitted assignment</span></div><% } %>
+      <div><b><%= k.avgScore === null ? '-' : k.avgScore %></b><span>average day score</span></div>
+    </div>
+  </div>
+
+  <div class="row gap mt-2" style="flex-wrap:wrap">
+    <a class="btn btn-sm <%= filter === 'all' ? 'btn-teal' : 'btn-ghost' %>" href="<%= q({ filter: 'all' }) %>">All (<%= k.total %>)</a>
+    <a class="btn btn-sm <%= filter === 'done' ? 'btn-teal' : 'btn-ghost' %>" href="<%= q({ filter: 'done' }) %>">✅ Done (<%= k.done %>)</a>
+    <a class="btn btn-sm <%= filter === 'remaining' ? 'btn-teal' : 'btn-ghost' %>" href="<%= q({ filter: 'remaining' }) %>">⏳ Remaining (<%= k.total - k.done %>)</a>
+  </div>
+
+  <div class="card mt-1"><div class="table-scroll"><table class="t eval-table">
+    <tr><th>Rank</th><th>Participant</th><% if (ev.takesAttendance && d.hasSession) { %><th>Attendance</th><% } %><th>Content</th><th>Quiz</th><th>Assignment</th><th>Day score</th><th>Status</th><th>Still to do</th></tr>
+    <% list.forEach((x) => { const st = STATUS[x.status]; %>
+    <tr>
+      <td class="rank"><%= medal(x.rank) %></td>
+      <td><a href="/admin/learners/<%= x.user_id %>/progress/<%= c.id %>"><%= x.name %></a><div class="xs muted"><%= x.phone || x.email %></div></td>
+      <% if (ev.takesAttendance && d.hasSession) { const a = ATT[x.attendance] || ['', '-']; %><td><span class="pill <%= a[0] %>"><%= a[1] %></span></td><% } %>
+      <td><% if (x.content.total) { %><div class="small"><%= x.content.done %>/<%= x.content.total %></div><div class="bar" style="width:90px"><i style="width:<%= Math.round(100 * x.content.done / x.content.total) %>%"></i></div><% } else { %><span class="muted">-</span><% } %></td>
+      <td><% if (!x.quiz.length) { %><span class="muted">-</span><% } x.quiz.forEach((qz) => { %><div><% if (qz.attempts) { %><span class="pill <%= qz.passed ? 'green' : 'orange' %>"><%= qz.pct %>%</span> <span class="xs muted"><%= qz.attempts %> attempt<%= qz.attempts === 1 ? '' : 's' %></span><% } else { %><span class="pill red">not taken</span><% } %></div><% }) %></td>
+      <td><% if (!x.assignments.length) { %><span class="muted">-</span><% } x.assignments.forEach((a) => { %><div><% if (!a.status) { %><span class="pill red">not submitted</span><% } else if (a.marks !== null) { %><span class="pill <%= a.passed ? 'green' : 'orange' %>"><%= a.marks %>/<%= a.max %></span><% } else { %><span class="pill teal"><%= a.status %></span> <span class="xs muted">to grade</span><% } %></div><% }) %></td>
+      <td><%- scoreCell(x.score) %></td>
+      <td><span class="pill <%= st[0] %>"><%= st[1] %></span></td>
+      <td class="xs"><%= x.missing.join(', ') || '—' %></td>
+    </tr>
+    <% }) %>
+    <% if (!list.length) { %><tr><td colspan="9" class="muted">Nobody in this list.</td></tr><% } %>
+  </table></div></div>
+<% } else { const top = board.list.filter((x) => x.score !== null).slice(0, 3); %>
+  <% if (top.length) { %>
+  <div class="podium mt-1">
+    <% top.forEach((x) => { const b = band(x.score); %>
+      <div class="card"><div class="medal"><%= medal(x.rank) %></div><b><%= x.name %></b><div class="big" style="color:<%= b.color %>"><%= x.score %></div><div class="xs muted"><%= b.emoji %> <%= b.name %> · attendance <%= pct(x.attendancePct) %> · content <%= pct(x.contentPct) %> · quiz <%= pct(x.quizAvg) %></div></div>
+    <% }) %>
+  </div>
+  <% } %>
+  <div class="card mt-1">
+    <p class="xs muted mt-0">Counts <%= board.days.length %> day<%= board.days.length === 1 ? '' : 's' %> that have started (Day 1 to Day <%= day %>). Score is the average day score; each day weighs attendance, lessons, quiz score and assignment (50 for submitting + 50 for marks) equally.</p>
+    <div class="table-scroll"><table class="t eval-table">
+      <tr><th>Rank</th><th>Participant</th><% if (ev.takesAttendance) { %><th>Attendance</th><% } %><th>Content</th><th>Quiz avg</th><th>Quizzes taken</th><th>Assignments</th><th>Marks</th><th>Days done</th><th>Score</th></tr>
+      <% board.list.forEach((x) => { %>
+      <tr>
+        <td class="rank"><%= medal(x.rank) %></td>
+        <td><a href="/admin/learners/<%= x.user_id %>/progress/<%= c.id %>"><%= x.name %></a><div class="xs muted"><%= x.phone || x.email %></div></td>
+        <% if (ev.takesAttendance) { %><td><%= pct(x.attendancePct) %><div class="xs muted"><%= x.present %>/<%= x.attendanceDays %> days</div></td><% } %>
+        <td><%= pct(x.contentPct) %><% if (x.contentPct !== null) { %><div class="bar" style="width:80px"><i style="width:<%= x.contentPct %>%"></i></div><% } %></td>
+        <td><%= pct(x.quizAvg) %></td>
+        <td><%= x.quizTaken %>/<%= x.quizTotal %></td>
+        <td><%= x.submitted %>/<%= x.asgTotal %></td>
+        <td><%= pct(x.marksPct) %></td>
+        <td><%= x.daysDone %>/<%= board.days.length %></td>
+        <td><%- scoreCell(x.score) %></td>
+      </tr>
+      <% }) %>
+      <% if (!board.list.length) { %><tr><td colspan="10" class="muted">No active participants yet.</td></tr><% } %>
+    </table></div>
+  </div>
+<% } %>
+<% } %>
+<%- include('partials/bottom') %>
