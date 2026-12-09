@@ -505,3 +505,37 @@ a.contact-card:hover{border-color:#0E7C86}
 .session-grid figure:hover img{transform:scale(1.04)}
 .session-grid figcaption{position:absolute;left:0;right:0;bottom:0;padding:1.6rem .8rem .6rem;color:#fff;font-size:.82rem;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.72))}
 @media (max-width:760px){.session-grid{grid-template-columns:1fr 1fr;gap:.6rem}.session-grid figcaption{font-size:.7rem;padding:1.2rem .55rem .45rem}}
+/* join call-to-action */
+.join-cta{position:relative;overflow:hidden;display:grid;grid-template-columns:1.15fr .85fr;gap:2.5rem;align-items:center;padding:3.2rem 3rem;border-radius:28px;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#14605f 0%,var(--ink) 55%,#1b1440 100%);box-shadow:0 30px 60px -30px rgba(16,32,31,.6)}
+.jc-glow{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;pointer-events:none}
+.jc-glow.g1{width:340px;height:340px;background:var(--teal2);top:-120px;right:20%;animation:float 14s ease-in-out infinite}
+.jc-glow.g2{width:280px;height:280px;background:var(--pink);bottom:-140px;right:-60px;opacity:.4;animation:float 18s ease-in-out infinite reverse}
+.jc-copy,.jc-visual{position:relative;z-index:1}
+.jc-badge{display:inline-block;padding:.35rem .85rem;border-radius:99px;background:rgba(200,240,60,.14);color:var(--lime);font-size:.8rem;font-weight:700;box-shadow:inset 0 0 0 1px rgba(200,240,60,.35)}
+.join-cta h2{color:#fff;font-size:clamp(2rem,4vw,3.1rem);line-height:1.05;margin:.9rem 0 .8rem}
+.join-cta p{color:#c9d6d2;max-width:52ch;margin:0 0 1.1rem}
+.jc-perks{list-style:none;padding:0;margin:0 0 1.6rem;display:grid;grid-template-columns:1fr 1fr;gap:.55rem .9rem}
+.jc-perks li{display:flex;gap:.55rem;align-items:center;font-size:.92rem;color:#eef4f1}
+.jc-perks span{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.1)}
+.jc-actions{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
+.btn-lg{padding:1rem 1.7rem;font-size:1.05rem}
+.jc-actions .btn-lime{box-shadow:0 10px 30px -8px rgba(200,240,60,.7);animation:jcPulse 2.6s ease-in-out infinite}
+@keyframes jcPulse{0%,100%{box-shadow:0 10px 30px -8px rgba(200,240,60,.7)}50%{box-shadow:0 10px 40px 0 rgba(200,240,60,.45)}}
+.jc-proof{display:flex;align-items:center;gap:.8rem;margin-top:1.5rem}
+.jc-proof small{display:block;color:#a9bbb6;font-size:.8rem}
+.jc-stars{color:#f5c84b;letter-spacing:.1em}
+.jc-avatars{display:flex}
+.jc-avatars span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;margin-left:-9px;font-size:.7rem;font-weight:800;color:var(--ink);border:2px solid var(--ink);background:var(--lime)}
+.jc-avatars span:first-child{margin-left:0;background:var(--orange2)}.jc-avatars span:nth-child(2){background:#7fd6dc}.jc-avatars span:nth-child(3){background:#ffb3d6}
+.jc-visual{min-height:300px}
+.jc-photo{border-radius:22px;overflow:hidden;transform:rotate(2.5deg);box-shadow:0 25px 50px -20px rgba(0,0,0,.6);border:5px solid rgba(255,255,255,.9)}
+.jc-photo img{width:100%;aspect-ratio:4/3.4;object-fit:cover}
+.jc-float{position:absolute;background:#fff;color:var(--ink);border-radius:14px;padding:.6rem .9rem;font-size:.82rem;box-shadow:0 15px 30px -12px rgba(0,0,0,.45);animation:bob 5s ease-in-out infinite}
+.jc-float b{display:block;font-size:1rem}
+.jc-float.f1{top:-14px;left:-22px}
+.jc-float.f2{bottom:28px;left:-34px;min-width:170px;animation-delay:1.2s}
+.jc-float.f3{bottom:-12px;right:-6px;background:var(--lime);font-weight:700;animation-delay:2.2s}
+.jc-bar{height:7px;border-radius:9px;background:#e8eee9;overflow:hidden;margin-bottom:.35rem}.jc-bar i{display:block;height:100%;width:80%;background:linear-gradient(90deg,var(--teal),var(--teal2))}
+@media (max-width:900px){.join-cta{grid-template-columns:1fr;padding:2.4rem 1.4rem}.jc-visual{min-height:0;max-width:420px;margin:1rem auto 0;width:88%}.jc-float.f2{left:-18px}}
+@media (max-width:520px){.jc-perks{grid-template-columns:1fr}.jc-actions .btn{width:100%;text-align:center}}
+@media (prefers-reduced-motion:reduce){.jc-glow,.jc-float,.jc-actions .btn-lime{animation:none}}

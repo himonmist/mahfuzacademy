@@ -134,10 +134,33 @@
 
 <section class="section" style="padding-top:0">
   <div class="wrap">
-    <div class="card band-teal" style="text-align:center;padding:3rem 1.5rem;border:0">
-      <h2 style="color:#fff">Ready to <em class="lime">level up</em>?</h2>
-      <p style="max-width:60ch;margin:0 auto 1.4rem">Create your free account in 30 seconds. Organisations can also book private in-house batches for their teams.</p>
-      <div class="row" style="justify-content:center"><a class="btn btn-lime" href="/register">Create free account</a><a class="btn btn-light" href="/contact?topic=corporate">Book corporate training</a></div>
+    <div class="join-cta reveal">
+      <div class="jc-glow g1"></div><div class="jc-glow g2"></div>
+      <div class="jc-copy">
+        <span class="jc-badge">✨ Free to join · no card needed</span>
+        <h2>Ready to <em class="lime">level up</em><br>with practical AI?</h2>
+        <p>Join 1500+ doctors, engineers, officers and managers learning AI they use at work the next day. Your free account unlocks:</p>
+        <ul class="jc-perks">
+          <li><span>🎁</span>Free starter lessons &amp; AI prompt guides</li>
+          <li><span>📅</span>Daily lessons, quizzes &amp; assignments</li>
+          <li><span>🏆</span>Progress tracking &amp; a class leaderboard</li>
+          <li><span>🎓</span>A verified certificate when you finish</li>
+        </ul>
+        <div class="jc-actions">
+          <% if (user) { %><a class="btn btn-lime btn-lg" href="/me">Continue learning →</a><% } else { %><a class="btn btn-lime btn-lg" href="/register">Create free account →</a><% } %>
+          <a class="btn btn-light" href="/contact?topic=corporate">Book corporate training</a>
+        </div>
+        <div class="jc-proof">
+          <div class="jc-avatars"><span>DR</span><span>EN</span><span>GO</span><span>+</span></div>
+          <div><b class="jc-stars">★★★★★</b><small>Trusted by Dhaka Medical College, ADB, JICA &amp; leading pharma teams</small></div>
+        </div>
+      </div>
+      <div class="jc-visual" aria-hidden="true">
+        <div class="jc-photo"><img src="/img/training/smartdoc-ai-doctors-training-1.jpg?v=<%= assetV %>" alt="" loading="lazy"></div>
+        <div class="jc-float f1"><b>⏱ 30 sec</b>to sign up</div>
+        <div class="jc-float f2"><div class="jc-bar"><i></i></div><small>Day 12 · 80% complete</small></div>
+        <div class="jc-float f3">🎓 Certificate earned!</div>
+      </div>
     </div>
   </div>
 </section>
