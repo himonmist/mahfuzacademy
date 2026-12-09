@@ -30,17 +30,24 @@
     </div><% } %>
   </div>
   <div class="ml">
-    <% s.entries.forEach((e) => { %>
-      <div class="li">
+    <% const groups = ['item', 'assignment', 'quiz'].map((t) => s.entries.filter((x) => x.type === t)); %>
+    <% s.entries.forEach((e) => { const grp = groups[{ item: 0, assignment: 1, quiz: 2 }[e.type]]; const gi = grp.indexOf(e); %>
+      <div class="li" data-order-type="<%= e.type %>" data-id="<%= e.id %>"<% if (grp.length > 1) { %> draggable="true"<% } %>>
+        <% if (grp.length > 1) { %><span class="drag-handle" title="Drag to reorder" aria-hidden="true">⋮⋮</span><% } %>
         <span><%= e.type === 'item' ? ico[e.kind] : e.type === 'quiz' ? (e.isFinal ? '🏁' : '❓') : '✍️' %></span>
         <span class="grow"><%= e.title %> <span class="xs muted"><%= e.type === 'item' ? e.kind : e.type === 'quiz' ? (e.isFinal ? 'final quiz' : 'quiz') + ' · ' + e.timeLimit + ' min · pass ' + e.passPct + '%' : 'assignment · ' + e.maxMarks + ' marks' %></span></span>
         <% if (!e.required) { %><span class="pill">optional</span><% } %><% if (e.preview) { %><span class="pill lime">free preview</span><% } %><% if (!e.published) { %><span class="pill orange">hidden</span><% } %>
         <% if (e.type === 'item') { %><a class="btn btn-sm btn-ghost" href="/admin/items/<%= e.id %>/edit">Edit</a><% } %>
         <% if (e.type === 'quiz') { %><a class="btn btn-sm btn-ghost" href="/admin/quizzes/<%= e.id %>">Questions & settings</a><a class="btn btn-sm btn-ghost" href="/admin/quizzes/<%= e.id %>/attempts">Attempts</a><% } %>
         <% if (e.type === 'assignment') { %><a class="btn btn-sm btn-ghost" href="/admin/assignments/<%= e.id %>/edit">Edit</a><a class="btn btn-sm btn-ghost" href="/admin/assignments/<%= e.id %>/submissions">Submissions</a><% } %>
+        <% if (grp.length > 1) { %><span class="order-btns">
+          <form method="post" action="/admin/entries/<%= e.type %>/<%= e.id %>/move"><%- include('partials/csrf') %><input type="hidden" name="dir" value="up"><button class="icon-btn sm" aria-label="Move up" title="Move up" <%= gi === 0 ? 'disabled' : '' %>>↑</button></form>
+          <form method="post" action="/admin/entries/<%= e.type %>/<%= e.id %>/move"><%- include('partials/csrf') %><input type="hidden" name="dir" value="down"><button class="icon-btn sm" aria-label="Move down" title="Move down" <%= gi === grp.length - 1 ? 'disabled' : '' %>>↓</button></form>
+        </span><% } %>
       </div>
     <% }) %>
     <% if (!s.entries.length) { %><p class="muted small">Nothing here yet.</p><% } %>
+    <form method="post" class="order-save" hidden><%- include('partials/csrf') %><input type="hidden" name="ids"><span class="small">Order changed.</span> <button class="btn btn-sm btn-ok">Save order</button> <a class="btn btn-sm btn-ghost" href="/admin/courses/<%= c.id %>#m<%= s.id || 'final' %>">Cancel</a></form>
     <div class="row mt-1" style="gap:.4rem">
       <a class="btn btn-sm btn-teal" href="/admin/courses/<%= c.id %>/items/new<%= s.id ? '?module=' + s.id : '' %>">+ Material</a>
       <a class="btn btn-sm btn-orange" href="/admin/courses/<%= c.id %>/quizzes/new<%= s.id ? '?module=' + s.id : '?final=1' %>">+ Quiz</a>
@@ -69,4 +76,5 @@
   <form method="post" action="/admin/courses/<%= c.id %>/announcements"><%- include('partials/csrf') %><div class="field"><input name="title" placeholder="Title" required></div><div class="field"><textarea name="body" rows="3" placeholder="Message for all learners" required></textarea></div><button class="btn btn-sm btn-orange">Post</button></form>
   <% announcements.forEach((a) => { %><div class="mt-2" style="border-top:1px dashed var(--line);padding-top:.5rem"><b><%= a.title %></b> <span class="xs muted"><%= util.fmtDate(a.created_at) %></span><p class="small"><%= a.body %></p><form method="post" action="/admin/announcements/<%= a.id %>/delete"><%- include('partials/csrf') %><button class="link-btn xs">Delete</button></form></div><% }) %>
 </div></div>
+<script src="/js/admin-order.js?v=<%= assetV %>" nonce="<%= nonce %>" defer></script>
 <%- include('partials/bottom') %>

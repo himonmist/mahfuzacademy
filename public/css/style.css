@@ -539,3 +539,12 @@ a.contact-card:hover{border-color:#0E7C86}
 @media (max-width:900px){.join-cta{grid-template-columns:1fr;padding:2.4rem 1.4rem}.jc-visual{min-height:0;max-width:420px;margin:1rem auto 0;width:88%}.jc-float.f2{left:-18px}}
 @media (max-width:520px){.jc-perks{grid-template-columns:1fr}.jc-actions .btn{width:100%;text-align:center}}
 @media (prefers-reduced-motion:reduce){.jc-glow,.jc-float,.jc-actions .btn-lime{animation:none}}
+/* admin: reorder course materials */
+.mod-card .li .drag-handle{cursor:grab;color:#b9ad9d;font-weight:800;letter-spacing:-.2em;padding-right:.15rem;user-select:none}
+.mod-card .li[draggable]:hover .drag-handle{color:var(--ink)}
+.mod-card .li.dragging{opacity:.45;background:#f3fccd;border-radius:10px}
+.order-btns{display:inline-flex;gap:.2rem;margin-left:.2rem}
+.admin-main .icon-btn.sm{width:28px;height:28px;font-size:.85rem;border-radius:7px}
+.admin-main .icon-btn:disabled{opacity:.3;cursor:default}
+.order-save{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-top:.6rem;padding:.55rem .8rem;border-radius:12px;background:#f3fccd}
+.order-save[hidden]{display:none}

@@ -264,6 +264,42 @@ router.post('/modules/:mid/move', async (req, res) => {
   for (let k = 0; k < list.length; k++) await run('UPDATE modules SET position = ? WHERE id = ?', k + 1, list[k].id);
   res.redirect(`/admin/courses/${m.course_id}#m${m.id}`);
 });
+// ---------------------------------------------------------------- order of materials, quizzes and assignments
+// Each type is ordered within its module (materials, then assignments, then quizzes, as learners see them).
+const ENTRY_TABLES = { item: 'items', quiz: 'quizzes', assignment: 'assignments' };
+async function siblings(table, e) {
+  return e.module_id == null
+    ? all(`SELECT id FROM ${table} WHERE course_id = ? AND module_id IS NULL ORDER BY position, id`, e.course_id)
+    : all(`SELECT id FROM ${table} WHERE course_id = ? AND module_id = ? ORDER BY position, id`, e.course_id, e.module_id);
+}
+async function saveOrder(table, ids) {
+  await tx(async (t) => { for (let k = 0; k < ids.length; k++) await t.run(`UPDATE ${table} SET position = ? WHERE id = ?`, k + 1, ids[k]); });
+}
+const entryBack = (e) => `/admin/courses/${e.course_id}#m${e.module_id || 'final'}`;
+router.post('/entries/:type/:id/move', async (req, res) => {
+  const table = ENTRY_TABLES[req.params.type];
+  const e = table && await one(`SELECT id, course_id, module_id FROM ${table} WHERE id = ?`, Number(req.params.id));
+  if (!e) return res.redirect('/admin/courses');
+  const ids = (await siblings(table, e)).map((x) => x.id);
+  const i = ids.indexOf(e.id);
+  const j = { up: i - 1, down: i + 1, top: 0, bottom: ids.length - 1 }[req.body.dir] ?? i;
+  if (j >= 0 && j < ids.length && j !== i) { ids.splice(i, 1); ids.splice(j, 0, e.id); await saveOrder(table, ids); }
+  res.redirect(entryBack(e));
+});
+/** Drag-and-drop: the full new order of one type in one module, as a comma-separated id list. */
+router.post('/entries/:type/order', async (req, res) => {
+  const table = ENTRY_TABLES[req.params.type];
+  const wanted = String(req.body.ids || '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  const e = table && wanted.length && await one(`SELECT id, course_id, module_id FROM ${table} WHERE id = ?`, wanted[0]);
+  if (!e) return res.redirect('/admin/courses');
+  const ids = (await siblings(table, e)).map((x) => x.id);
+  const known = new Set(ids);
+  const order = [...new Set(wanted.filter((id) => known.has(id)))];
+  ids.forEach((id) => { if (!order.includes(id)) order.push(id); });
+  await saveOrder(table, order);
+  req.flash('success', 'Order saved.');
+  res.redirect(entryBack(e));
+});
 router.post('/modules/:mid/delete', async (req, res) => {
   const m = await one('SELECT * FROM modules WHERE id = ?', Number(req.params.mid));
   if (!m) return res.redirect('/admin/courses');
