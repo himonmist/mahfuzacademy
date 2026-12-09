@@ -1,0 +1,12 @@
+<div class="session-strip">
+  <div class="session-head">
+    <span class="kicker">Recent session</span>
+    <h2><%- typeof heading !== 'undefined' ? heading : 'Live in the <em class="hl">classroom</em>' %></h2>
+    <p class="muted">SmartDoc AI · Module 1 — <b>How to Use AI & Tool Setup</b>. MD Hasan Mahfuz training doctors and healthcare professionals for Aristo Pharma Ltd: how large language models work, the three types of AI tools doctors will use, and hands-on tool setup.</p>
+  </div>
+  <div class="session-grid">
+    <% [['1','SmartDoc AI · How to Use AI & Tool Setup'],['2','How an LLM works, on the whiteboard'],['3','3 types of AI you\'ll use in medicine'],['4','AI as a fast, well-read assistant']].forEach(([n, cap]) => { %>
+      <figure><img src="/img/training/smartdoc-ai-doctors-training-<%= n %>.jpg?v=<%= assetV %>" alt="MD Hasan Mahfuz training doctors on SmartDoc AI for Aristo Pharma: <%= cap %>" loading="lazy" width="1600" height="1066"><figcaption><%= cap %></figcaption></figure>
+    <% }) %>
+  </div>
+</div>

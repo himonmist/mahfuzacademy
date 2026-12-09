@@ -497,3 +497,11 @@ a.contact-card:hover{border-color:#0E7C86}
 .podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
 .podium .card{text-align:center}.podium .medal{font-size:2rem}.podium .big{font-size:2.2rem;font-weight:800;line-height:1.1;margin:.2rem 0}
 .eval-table .pill{white-space:nowrap}
+/* recent session photo strip */
+.session-strip .session-head{max-width:760px;margin-bottom:1.4rem}
+.session-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem}
+.session-grid figure{position:relative;margin:0;border-radius:16px;overflow:hidden;aspect-ratio:3/2;background:#e8eee9}
+.session-grid img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.session-grid figure:hover img{transform:scale(1.04)}
+.session-grid figcaption{position:absolute;left:0;right:0;bottom:0;padding:1.6rem .8rem .6rem;color:#fff;font-size:.82rem;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+@media (max-width:760px){.session-grid{grid-template-columns:1fr 1fr;gap:.6rem}.session-grid figcaption{font-size:.7rem;padding:1.2rem .55rem .45rem}}
