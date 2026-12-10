@@ -52,6 +52,7 @@ async function boot() {
   }
   await contactDefaults();
   await seedBlog();
+  try { await require('./blog-queue').sync({ one, run }); } catch (e) { console.error('blog queue failed', e.message); }
 }
 
 /** Contact number 01847347832 (WhatsApp too). Only replaces the old default, never a number set in Admin → Settings. */

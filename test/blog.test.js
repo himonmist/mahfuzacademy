@@ -25,7 +25,8 @@ test('markdown renderer: headings with ids, lists, links, tables; HTML is escape
 });
 
 test('launch articles are added once; scheduled ones stay hidden until their date', async () => {
-  const all = await db.all('SELECT slug, published_at FROM posts ORDER BY published_at');
+  const launch = require('../src/blog-articles').map((x) => x.slug);
+  const all = (await db.all('SELECT slug, published_at FROM posts ORDER BY published_at')).filter((p) => launch.includes(p.slug));
   assert.equal(all.length, 6);
   const c = new Client();
   const list = await c.get('/blog');
