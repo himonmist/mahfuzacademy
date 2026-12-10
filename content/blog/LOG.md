@@ -4,4 +4,4 @@ One row per article, newest first. Written by the blog agents; "Live" is checked
 
 | Publish date | Article | URL | Words | Review | Live |
 |---|---|---|---|---|---|
-| 2026-12-10 | AI for Pharmaceutical Companies in Bangladesh: Practical, GMP-Safe Uses | https://mahfuzacademy.site/blog/ai-for-pharmaceutical-companies-bangladesh | 1800 | approved (Annex 22 status verified, Bangla prompt fixed) | pushed, waiting for deploy |
+| 2026-12-10 | AI for Pharmaceutical Companies in Bangladesh: Practical, GMP-Safe Uses | https://mahfuzacademy.site/blog/ai-for-pharmaceutical-companies-bangladesh | 1800 | approved (Annex 22 status verified, Bangla prompt fixed) | live (checked 2026-12-10) |
