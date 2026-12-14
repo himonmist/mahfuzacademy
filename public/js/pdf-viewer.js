@@ -1,8 +1,19 @@
 // View-only PDF viewer: the document is fetched in small authenticated byte ranges, on demand, and drawn on canvases
 // (no text layer, no download/print controls), with a participant watermark on every page.
-import * as pdfjsLib from '/vendor/pdfjs/pdf.min.js?v=4.10.38';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.js?v=4.10.38';
+// PDF.js 4 needs Promise.withResolvers and other recent features (Safari 17.4+, Chrome 119+). Older browsers,
+// for example Safari on macOS Monterey or Ventura, get PDF.js's legacy build, which includes polyfills.
+if (typeof Promise.withResolvers !== 'function') {
+  Promise.withResolvers = function withResolvers() {
+    let resolve; let reject;
+    const promise = new this((a, b) => { resolve = a; reject = b; });
+    return { promise, resolve, reject };
+  };
+}
+const modern = typeof Promise.withResolvers === 'function' && Promise.withResolvers.toString().includes('[native code]')
+  && typeof Array.prototype.at === 'function' && typeof structuredClone === 'function' && typeof Array.prototype.findLast === 'function';
+const PDFJS = modern ? '/vendor/pdfjs' : '/vendor/pdfjs/legacy';
+const pdfjsLib = await import(`${PDFJS}/pdf.min.js?v=4.10.38`);
+pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS}/pdf.worker.min.js?v=4.10.38`;
 
 const box = document.getElementById('pdf');
 const scroll = document.getElementById('pdf-scroll');
