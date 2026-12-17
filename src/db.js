@@ -9,6 +9,8 @@ const path = require('node:path');
 const fs = require('node:fs');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+// plpgsql bodies contain ';', so safety.sql separates its statements with "-- ;;" lines
+const SAFETY = fs.readFileSync(path.join(__dirname, 'safety.sql'), 'utf8');
 
 const toPg = (sql) => {
   let i = 0;
@@ -81,6 +83,7 @@ function ready() {
       await d.transaction(async (c) => {
         await c.query('SELECT pg_advisory_xact_lock(9182001)');
         for (const stmt of SCHEMA.split(';').map((s) => s.trim()).filter(Boolean)) await c.query(stmt);
+        for (const stmt of SAFETY.split(/^-- ;;$/m).map((s) => s.trim()).filter((s) => s.replace(/^--.*$/gm, '').trim())) await c.query(stmt);
       });
     })().catch((e) => {
       readyPromise = null;

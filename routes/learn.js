@@ -133,7 +133,7 @@ router.post('/learn/assignment/:id', rateLimit({ max: 30 }), upload.single('file
     if (!a.allow_file) { req.flash('error', 'File uploads are not accepted for this assignment.'); return res.redirect(back); }
     const r = await storage.saveFile(req.file.buffer, req.file.originalname, { allowed: ['pdf', 'docx', 'image'], scope: 'submission', ownerUserId: uid });
     if (r.error) { req.flash('error', r.error); return res.redirect(back); }
-    if (ex && ex.file_id) await storage.deleteFile(ex.file_id);
+    // the earlier file is kept: the previous version of the submission stays in data_archive and points to it
     fileId = r.id;
   }
   if (!text && !fileId) { req.flash('error', 'Write your answer or attach a file.'); return res.redirect(back); }

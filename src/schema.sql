@@ -137,7 +137,7 @@ CREATE TABLE IF NOT EXISTS quiz_questions (
 );
 CREATE TABLE IF NOT EXISTS quiz_attempts (
   id SERIAL PRIMARY KEY,
-  quiz_id INTEGER NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
+  quiz_id INTEGER NOT NULL REFERENCES quizzes(id) ON DELETE RESTRICT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   token TEXT NOT NULL UNIQUE,
   session_key TEXT NOT NULL,
@@ -180,7 +180,7 @@ CREATE TABLE IF NOT EXISTS assignments (
 );
 CREATE TABLE IF NOT EXISTS submissions (
   id SERIAL PRIMARY KEY,
-  assignment_id INTEGER NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  assignment_id INTEGER NOT NULL REFERENCES assignments(id) ON DELETE RESTRICT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   text_answer TEXT,
   file_id INTEGER REFERENCES files(id) ON DELETE SET NULL,
@@ -406,3 +406,17 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status, published_at)
 ;
 ALTER TABLE courses ADD COLUMN IF NOT EXISTS report_meta TEXT
+;
+-- Recycle bin: every deleted learner record (and deleted course content) is copied here by triggers (src/safety.sql)
+CREATE TABLE IF NOT EXISTS data_archive (
+  id BIGSERIAL PRIMARY KEY,
+  table_name TEXT NOT NULL,
+  op TEXT NOT NULL,
+  row_id TEXT,
+  user_id INTEGER,
+  data JSONB NOT NULL,
+  archived_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  restored_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_data_archive_table ON data_archive(table_name, archived_at);
+CREATE INDEX IF NOT EXISTS idx_data_archive_user ON data_archive(user_id)

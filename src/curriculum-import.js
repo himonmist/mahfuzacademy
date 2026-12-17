@@ -159,9 +159,29 @@ async function bulkInsert(t, table, cols, rows, returning = '') {
   }
   return out;
 }
-/** Deletes modules with everything in them (items cascade; quizzes and assignments deleted explicitly). Returns file ids. */
+/** Thrown instead of deleting anything that learners have submitted work in. */
+class LearnerWorkError extends Error {
+  constructor(message) { super(message); this.code = 'LEARNER_WORK'; }
+}
+/** Quiz attempts + assignment submissions (graded learner work) per module id, in two queries. */
+async function workByModule(t, ids) {
+  const n = new Map(ids.map((id) => [id, 0]));
+  if (!ids.length) return n;
+  const ph = marks(ids.length);
+  const add = (rows) => rows.forEach((r) => n.set(Number(r.module_id), (n.get(Number(r.module_id)) || 0) + Number(r.n)));
+  add(await t.all(`SELECT q.module_id, COUNT(*) AS n FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id WHERE q.module_id IN (${ph}) GROUP BY q.module_id`, ...ids));
+  add(await t.all(`SELECT x.module_id, COUNT(*) AS n FROM submissions s JOIN assignments x ON x.id = s.assignment_id WHERE x.module_id IN (${ph}) GROUP BY x.module_id`, ...ids));
+  return n;
+}
+/**
+ * Deletes modules with everything in them (items cascade; quizzes and assignments deleted explicitly). Returns file ids.
+ * Refuses (LearnerWorkError) when any learner has a quiz attempt or an assignment submission in them.
+ */
 async function deleteModules(t, ids) {
   if (!ids.length) return [];
+  const work = await workByModule(t, ids);
+  const busy = ids.filter((id) => work.get(id) > 0);
+  if (busy.length) throw new LearnerWorkError(`Learners have submitted ${busy.reduce((s, id) => s + work.get(id), 0)} quiz attempts / assignments in this class. It was not deleted: unpublish or close it instead.`);
   const files = await t.all(`SELECT file_id FROM items WHERE module_id IN (${marks(ids.length)}) AND file_id IS NOT NULL`, ...ids);
   await t.run(`DELETE FROM quizzes WHERE module_id IN (${marks(ids.length)})`, ...ids);
   await t.run(`DELETE FROM assignments WHERE module_id IN (${marks(ids.length)})`, ...ids);
@@ -188,11 +208,15 @@ async function importCurriculum(courseId, parsed, { mode = 'skip', openNow = fal
     const seen = new Set();
     const todo = [];
     const replaceIds = [];
+    // Never rebuild a class that learners have already submitted quizzes or assignments in: that would delete their work.
+    const work = mode === 'replace' ? await workByModule(t, existing.map((m) => m.id)) : new Map();
+    r.protected = 0;
     for (const c of parsed.classes) {
       if (seen.has(c.no)) continue;
       seen.add(c.no);
       const old = byDay.get(c.no);
       if (old && mode !== 'replace') { r.skipped++; continue; }
+      if (old && old.some((id) => work.get(id) > 0)) { r.skipped++; r.protected++; continue; }
       if (old) { replaceIds.push(...old); r.replaced++; } else r.created++;
       todo.push(c);
     }
@@ -276,20 +300,39 @@ async function removeDuplicates(courseId) {
   const r = await tx(async (t) => {
     await t.run('SELECT pg_advisory_xact_lock(?)', 9283000 + Number(courseId));
     const groups = await findDuplicates(courseId, t);
-    const act = await activityByModule(t, groups.flat().map((m) => m.id));
+    const ids = groups.flat().map((m) => m.id);
+    const act = await activityByModule(t, ids);
+    const work = await workByModule(t, ids);
     const drop = [];
+    const pairs = [];
+    let kept = 0;
     for (const g of groups) {
       const sorted = [...g].sort((a, b) => act.get(b.id) - act.get(a.id) || a.id - b.id);
-      drop.push(...sorted.slice(1).map((m) => m.id));
+      for (const m of sorted.slice(1)) {
+        // a copy that holds learner quiz attempts or submissions is never deleted
+        if (work.get(m.id) > 0) { kept++; continue; }
+        drop.push(m.id);
+        pairs.push([m.id, sorted[0].id]);
+      }
+    }
+    if (pairs.length) {
+      // completed materials in a dropped copy count for the same material (same title) in the copy that stays
+      await t.run(`INSERT INTO item_progress (user_id, item_id, completed_at)
+        SELECT DISTINCT ON (p.user_id, k.id) p.user_id, k.id, p.completed_at
+        FROM (VALUES ${pairs.map(() => '(?::int, ?::int)').join(', ')}) m(dm, km)
+        JOIN items d ON d.module_id = m.dm JOIN item_progress p ON p.item_id = d.id
+        JOIN items k ON k.module_id = m.km AND lower(trim(k.title)) = lower(trim(d.title))
+        ORDER BY p.user_id, k.id, p.completed_at
+        ON CONFLICT (user_id, item_id) DO NOTHING`, ...pairs.flat());
     }
     files.push(...(await deleteModules(t, drop)));
     const o = await findOrphans(courseId, t);
     if (o.quizzes.length) await t.run(`DELETE FROM quizzes WHERE id IN (${marks(o.quizzes.length)})`, ...o.quizzes);
     if (o.assignments.length) await t.run(`DELETE FROM assignments WHERE id IN (${marks(o.assignments.length)})`, ...o.assignments);
-    return { modules: drop.length, quizzes: o.quizzes.length, assignments: o.assignments.length };
+    return { modules: drop.length, kept, quizzes: o.quizzes.length, assignments: o.assignments.length };
   });
   for (const f of files) await storage.deleteFile(f);
   return r;
 }
 
-module.exports = { parseCurriculumHtml, parseDocx, parseQuiz, importCurriculum, deleteModule, findDuplicates, findOrphans, removeDuplicates };
+module.exports = { parseCurriculumHtml, parseDocx, parseQuiz, importCurriculum, deleteModule, findDuplicates, findOrphans, removeDuplicates, workByModule, LearnerWorkError };

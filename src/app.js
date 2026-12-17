@@ -208,6 +208,10 @@ app.use((err, req, res, next) => {
     return res.status(413).render('error', { title: 'Upload rejected', message: `The file is too large or invalid (max ${require('./storage').MAX_MB} MB).` });
   }
   if (err && err.type === 'entity.too.large') return res.status(413).render('error', { title: 'Too large', message: 'The submitted form is too large.' });
+  // The database refused to delete something learners have submitted work in (ON DELETE RESTRICT).
+  if (err && err.code === '23503' && /quiz_attempts|submissions/.test(`${err.table || ''} ${err.detail || ''} ${err.message || ''}`)) {
+    return res.status(409).render('error', { title: 'Not deleted', message: 'Learners have quiz attempts or assignment submissions in this, so it was not deleted. Unpublish or archive it instead.' });
+  }
   console.error(err);
   res.status(500).render('error', { title: 'Something went wrong', message: 'An unexpected error occurred. Please try again.' });
 });

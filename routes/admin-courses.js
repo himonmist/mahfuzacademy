@@ -203,6 +203,9 @@ router.post('/courses/:id/delete', async (req, res) => {
   if (!c) return;
   const n = (await one("SELECT COUNT(*) AS n FROM enrollments WHERE course_id = ? AND status = 'active'", c.id)).n;
   if (n > 0) { req.flash('error', `This course has ${n} active learners. Archive it instead of deleting.`); return res.redirect(`/admin/courses/${c.id}`); }
+  const w = (await one(`SELECT (SELECT COUNT(*) FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id WHERE q.course_id = ?)
+    + (SELECT COUNT(*) FROM submissions s JOIN assignments x ON x.id = s.assignment_id WHERE x.course_id = ?) AS n`, c.id, c.id)).n;
+  if (w > 0) { req.flash('error', `Learners have ${w} quiz attempts / assignment submissions in this course, so it cannot be deleted. Archive it instead.`); return res.redirect(`/admin/courses/${c.id}`); }
   const files = await all('SELECT file_id FROM items WHERE course_id = ? AND file_id IS NOT NULL', c.id);
   await run('DELETE FROM courses WHERE id = ?', c.id);
   for (const f of files) await storage.deleteFile(f.file_id);
@@ -304,7 +307,14 @@ router.post('/modules/:mid/delete', async (req, res) => {
   const m = await one('SELECT * FROM modules WHERE id = ?', Number(req.params.mid));
   if (!m) return res.redirect('/admin/courses');
   // quizzes and assignments go with the module (otherwise they would show up as loose course-level items)
-  const files = await tx((t) => importer.deleteModule(t, m.id));
+  let files;
+  try {
+    files = await tx((t) => importer.deleteModule(t, m.id));
+  } catch (e) {
+    if (e.code !== 'LEARNER_WORK') throw e;
+    req.flash('error', e.message);
+    return res.redirect(`/admin/courses/${m.course_id}`);
+  }
   for (const f of files) await storage.deleteFile(f);
   await log(req, 'module_delete', m.title, m.course_id);
   req.flash('success', 'Module deleted with its materials, quiz and assignment.');
@@ -426,7 +436,13 @@ router.post('/quizzes/:qid', async (req, res) => {
 router.post('/quizzes/:qid/delete', async (req, res) => {
   const q = await loadQuiz(req);
   if (!q) return res.redirect('/admin/courses');
+  const n = (await one('SELECT COUNT(*) AS n FROM quiz_attempts WHERE quiz_id = ?', q.id)).n;
+  if (n > 0) {
+    req.flash('error', `"${q.title}" has ${n} learner attempt${n === 1 ? '' : 's'}, so it cannot be deleted. Unpublish it instead to hide it from learners.`);
+    return res.redirect(`/admin/quizzes/${q.id}`);
+  }
   await run('DELETE FROM quizzes WHERE id = ?', q.id);
+  await log(req, 'quiz_delete', q.title, q.course_id);
   res.redirect(`/admin/courses/${q.course_id}`);
 });
 router.post('/quizzes/:qid/questions', async (req, res) => {
@@ -545,8 +561,15 @@ router.post('/assignments/:aid', async (req, res) => {
 });
 router.post('/assignments/:aid/delete', async (req, res) => {
   const a = await one('SELECT * FROM assignments WHERE id = ?', Number(req.params.aid));
-  if (a) await run('DELETE FROM assignments WHERE id = ?', a.id);
-  res.redirect(a ? `/admin/courses/${a.course_id}` : '/admin/courses');
+  if (!a) return res.redirect('/admin/courses');
+  const n = (await one('SELECT COUNT(*) AS n FROM submissions WHERE assignment_id = ?', a.id)).n;
+  if (n > 0) {
+    req.flash('error', `"${a.title}" has ${n} learner submission${n === 1 ? '' : 's'}, so it cannot be deleted. Unpublish it instead to hide it from learners.`);
+    return res.redirect(`/admin/courses/${a.course_id}`);
+  }
+  await run('DELETE FROM assignments WHERE id = ?', a.id);
+  await log(req, 'assignment_delete', a.title, a.course_id);
+  res.redirect(`/admin/courses/${a.course_id}`);
 });
 router.get('/assignments/:aid/submissions', async (req, res) => {
   const a = await one('SELECT * FROM assignments WHERE id = ?', Number(req.params.aid));
@@ -659,7 +682,7 @@ router.post('/courses/:id/dedupe', async (req, res) => {
   if (!c) return;
   const r = await importer.removeDuplicates(c.id);
   await log(req, 'curriculum_dedupe', `${r.modules} modules, ${r.quizzes} quizzes, ${r.assignments} assignments`, c.id);
-  req.flash('success', `Removed ${r.modules} duplicate class${r.modules === 1 ? '' : 'es'}${r.quizzes || r.assignments ? ` and ${r.quizzes} leftover quizzes / ${r.assignments} assignments` : ''}. One copy of each class is kept.`);
+  req.flash('success', `Removed ${r.modules} duplicate class${r.modules === 1 ? '' : 'es'}${r.quizzes || r.assignments ? ` and ${r.quizzes} leftover quizzes / ${r.assignments} assignments` : ''}. One copy of each class is kept.${r.kept ? ` ${r.kept} duplicate cop${r.kept === 1 ? 'y was' : 'ies were'} kept because learners submitted quizzes or assignments in them: unpublish or close them instead.` : ''}`);
   res.redirect(`/admin/courses/${c.id}`);
 });
 router.get('/courses/:id/import', async (req, res) => {
@@ -677,8 +700,8 @@ router.post('/courses/:id/import', docxUpload, async (req, res) => {
   try { parsed = await importer.parseDocx(req.file.buffer); } catch { parsed = { classes: [] }; }
   if (!parsed.classes.length) { req.flash('error', 'No classes found. Each class must start with a Heading 2 like "Class 1: Title".'); return res.redirect(back); }
   const r = await importer.importCurriculum(c.id, parsed, { mode: req.body.mode === 'replace' ? 'replace' : 'skip', openNow: flag(req.body.open_now) });
-  await log(req, 'curriculum_import', `${req.file.originalname}: ${r.created} new, ${r.replaced} replaced, ${r.skipped} skipped`, c.id);
-  req.flash('success', `Imported ${r.created + r.replaced} classes (${r.created} new${r.replaced ? `, ${r.replaced} replaced` : ''}${r.skipped ? `, ${r.skipped} skipped because they already exist` : ''}) with ${r.assignments} assignments and ${r.quizzes} quizzes (${r.questions} questions). Set each class's date and open it when ready.`);
+  await log(req, 'curriculum_import', `${req.file.originalname}: ${r.created} new, ${r.replaced} replaced, ${r.skipped} skipped${r.protected ? ` (${r.protected} protected)` : ''}`, c.id);
+  req.flash('success', `Imported ${r.created + r.replaced} classes (${r.created} new${r.replaced ? `, ${r.replaced} replaced` : ''}${r.skipped ? `, ${r.skipped} skipped because they already exist` : ''}${r.protected ? `; ${r.protected} of those were not replaced because learners already submitted quizzes or assignments in them` : ''}) with ${r.assignments} assignments and ${r.quizzes} quizzes (${r.questions} questions). Set each class's date and open it when ready.`);
   res.redirect(`/admin/courses/${c.id}`);
 });
 

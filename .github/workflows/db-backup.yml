@@ -1,0 +1,53 @@
+# Nightly off-site backup of the production database (Neon).
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   DATABASE_URL       the Neon connection string (direct, not "-pooler", is best)
+#   BACKUP_PASSPHRASE  a long passphrase; backups are encrypted with it (keep a copy somewhere safe)
+# Each run stores an encrypted pg_dump as a workflow artifact for 90 days.
+# Restore: see docs/DATA-SAFETY.md.
+name: Database backup
+on:
+  schedule:
+    - cron: '7 21 * * *'   # 03:07 Dhaka time, every night
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    container: postgres:18
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check secrets
+        id: check
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::DATABASE_URL or BACKUP_PASSPHRASE secret is not set, so no backup was taken."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dump and encrypt
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          apt-get update -qq && apt-get install -y -qq gnupg >/dev/null
+          STAMP=$(date -u +%Y-%m-%d-%H%M)
+          mkdir -p out
+          pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --file=db.dump
+          pg_restore --list db.dump > out/contents-$STAMP.txt
+          for t in quiz_attempts submissions item_progress attendance enrollments users data_archive; do
+            echo "$t: $(psql "$DATABASE_URL" -Atc "SELECT COUNT(*) FROM $t")" >> out/counts-$STAMP.txt
+          done
+          cat out/counts-$STAMP.txt
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 \
+            --output out/mahfuzacademy-$STAMP.dump.gpg db.dump
+          rm db.dump
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+      - name: Keep the backup for 90 days
+        if: steps.check.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ env.STAMP }}
+          path: out/
+          retention-days: 90

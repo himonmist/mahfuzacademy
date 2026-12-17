@@ -21,6 +21,7 @@
     <div class="grp">System</div>
     <a href="/admin/settings" class="<%= path.startsWith('/settings') ? 'on' : '' %>">⚙️ Settings</a>
     <a href="/admin/activity" class="<%= path.startsWith('/activity') ? 'on' : '' %>">🧾 Activity log</a>
+    <a href="/admin/recycle-bin" class="<%= path.startsWith('/recycle-bin') ? 'on' : '' %>">🛟 Recycle bin & backups</a>
     <a href="/admin/emails" class="<%= path.startsWith('/emails') ? 'on' : '' %>">✉️ Email outbox</a>
     <a href="/" target="_blank" rel="noopener">↗ View site</a>
     <form method="post" action="/admin/logout" style="padding:.8rem 1.2rem"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-light" type="submit">Log out (<%= admin.name %>)</button></form>
