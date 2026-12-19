@@ -10,7 +10,7 @@ ChatGPT for government officers, AI for doctors, prompt writing, corporate AI tr
 | 1 | [x] 2026-12-10 | AI for pharmaceutical companies in Bangladesh: practical uses that stay GMP-safe | AI for pharmaceutical companies | Pharma | violet |
 | 2 | [x] 2026-12-14 | ChatGPT vs Gemini vs Claude vs Copilot: which AI tool fits your work in Bangladesh? | ChatGPT vs Gemini | Tools | sky |
 | 3 | [x] 2026-12-16 | AI for teachers in Bangladesh: lesson plans, question papers and feedback in less time | AI for teachers | Education | orange |
-| 4 | [ ] | Using AI in Bangla: which tools understand Bangla well, and how to get better answers | AI in Bangla | Prompting | green |
+| 4 | [x] | Using AI in Bangla: which tools understand Bangla well, and how to get better answers | AI in Bangla | Prompting | green |
 | 5 | [ ] | AI for small business and F-commerce sellers in Bangladesh | AI for small business | Business | orange |
 | 6 | [ ] | AI for HR teams in Bangladesh: job descriptions, screening and policies without bias | AI for HR | Business | sky |
 | 7 | [ ] | How students in Bangladesh can study with AI without cheating | AI for students | Education | green |
