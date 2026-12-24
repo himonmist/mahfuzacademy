@@ -174,3 +174,32 @@ test('an existing database with CASCADE foreign keys is switched to RESTRICT on 
   const c = await db.one("SELECT confdeltype FROM pg_constraint WHERE conname = 'submissions_assignment_id_fkey'");
   assert.equal(c.confdeltype, 'r');
 });
+
+test('stored files are read from the database once, then served from the local disk cache', async () => {
+  const storage = require('../src/storage');
+  const buf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(700 * 1024, 7)]);
+  const { id } = await storage.saveFile(buf, 'cache-test.pdf', { allowed: ['pdf'] });
+  const f = await storage.fileMeta(id);
+  // remove the copy written on upload: the first read must come from the database and refill the cache
+  for (const x of require('node:fs').readdirSync(storage.CACHE_DIR)) if (x.startsWith(`${id}-`)) require('node:fs').rmSync(require('node:path').join(storage.CACHE_DIR, x));
+  const realAll = db.all;
+  let chunkReads = 0;
+  db.all = (sql, ...p) => { if (/file_chunks/.test(sql)) chunkReads++; return realAll(sql, ...p); };
+  try {
+    const a = await storage.readFile(id);
+    const b = await storage.readFile(id);
+    assert.ok(a.equals(buf) && b.equals(buf));
+    assert.equal(chunkReads, 1, 'second read served from disk');
+  } finally {
+    db.all = realAll;
+  }
+  // a range request is served from disk with the right bytes
+  const chunks = [];
+  const res = new (require('node:stream').Writable)({ write(c, e, cb) { chunks.push(c); cb(); } });
+  Object.assign(res, { headers: {}, statusCode: 200, set(h) { Object.assign(this.headers, h); return this; }, status(c) { this.statusCode = c; return this; } });
+  await storage.streamFile(f, { method: 'GET', get: (h) => (h === 'range' ? 'bytes=600000-600009' : '') }, res);
+  assert.equal(res.statusCode, 206);
+  assert.ok(Buffer.concat(chunks).equals(buf.subarray(600000, 600010)));
+  await storage.deleteFile(id);
+  assert.ok(!require('node:fs').readdirSync(storage.CACHE_DIR).some((x) => x.startsWith(`${id}-`)), 'cache removed with the file');
+});

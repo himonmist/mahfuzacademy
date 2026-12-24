@@ -1,6 +1,7 @@
 'use strict';
 /** Test helpers: a real HTTP server on a random port and a small browser-like client with a cookie jar. */
 process.env.PGLITE_DIR = process.env.PGLITE_DIR || 'memory';
+process.env.FILE_CACHE_DIR = process.env.FILE_CACHE_DIR || require('node:path').join(require('node:os').tmpdir(), `ma-file-cache-${process.pid}`);
 process.env.ADMIN_EMAIL = 'admin@test.local';
 process.env.ADMIN_PASSWORD = 'admin-password-123';
 process.env.SESSION_SECRET = 'test-secret-'.padEnd(40, 'x');

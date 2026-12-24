@@ -127,7 +127,7 @@ router.get('/llms.txt', async (req, res) => {
 router.get('/brand/:id', async (req, res, next) => {
   const f = /^\d{1,9}$/.test(req.params.id) ? await storage.fileMeta(Number(req.params.id)) : null;
   if (!f || f.scope !== 'brand' || f.kind !== 'image') return next();
-  await storage.streamFile(f, req, res);
+  await storage.streamFile(f, req, res, { publicCache: true });
 });
 
 router.get('/verify', (req, res) => {

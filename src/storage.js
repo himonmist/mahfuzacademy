@@ -6,9 +6,62 @@
  * Large course videos are better hosted on YouTube (unlisted) / Vimeo / Bunny and added as embeds.
  */
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const CHUNK = 512 * 1024;
 const MAX_MB = Number(process.env.MAX_UPLOAD_MB || 60);
+
+/*
+ * Local disk cache of stored files. Files never change after upload, so each one is read from the
+ * database once and then served from the server's disk. This keeps Neon's network transfer (5 GB a
+ * month on the free plan) for queries instead of re-sending every PDF on every page view.
+ * FILE_CACHE_DIR=off turns it off.
+ */
+const CACHE_DIR = process.env.FILE_CACHE_DIR === 'off' ? null
+  : process.env.FILE_CACHE_DIR || path.join(__dirname, '..', 'data', 'file-cache');
+// the name carries the content hash, so a reused id (restored or reset database) never serves another file's bytes
+const cachePath = (f) => path.join(CACHE_DIR, `${Number(f.id)}-${Number(f.size_bytes)}-${String(f.sha256 || 'nosha').replace(/[^a-f0-9]/gi, '').slice(0, 24)}`);
+const filling = new Map();
+let cacheBroken = false;
+
+function cachedPath(file) {
+  if (!CACHE_DIR || cacheBroken) return null;
+  const p = cachePath(file);
+  try { return fs.statSync(p).size === Number(file.size_bytes) ? p : null; } catch { return null; }
+}
+function writeCache(file, buf) {
+  if (!CACHE_DIR || cacheBroken || !file.sha256) return null;
+  const p = cachePath({ ...file, size_bytes: buf.length });
+  try {
+    fs.mkdirSync(CACHE_DIR, { recursive: true });
+    const tmp = `${p}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmp, buf);
+    fs.renameSync(tmp, p);
+    return p;
+  } catch (e) {
+    cacheBroken = true;
+    console.error('file cache disabled:', e.message);
+    return null;
+  }
+}
+/** Path of the file on local disk, reading it from the database once if needed (null when the cache is off). */
+async function ensureCached(file) {
+  const hit = cachedPath(file);
+  if (hit || !CACHE_DIR || cacheBroken) return hit;
+  if (!filling.has(file.id)) {
+    filling.set(file.id, (async () => {
+      const rows = await require('./db').all('SELECT data FROM file_chunks WHERE file_id = ? ORDER BY seq', file.id);
+      const buf = Buffer.concat(rows.map((r) => Buffer.from(r.data)));
+      return buf.length === Number(file.size_bytes) ? writeCache(file, buf) : null;
+    })().finally(() => filling.delete(file.id)));
+  }
+  return filling.get(file.id);
+}
+function dropCache(id) {
+  if (!CACHE_DIR) return;
+  try { for (const f of fs.readdirSync(CACHE_DIR)) if (f.startsWith(`${Number(id)}-`)) fs.rmSync(path.join(CACHE_DIR, f), { force: true }); } catch { /* no cache yet */ }
+}
 
 const MIME = {
   pdf: 'application/pdf',
@@ -116,15 +169,16 @@ async function saveFile(buf, originalName, opts = {}) {
     }
     return fid;
   });
+  writeCache({ id, sha256: sha }, buf);
   return { id, kind };
 }
 
 async function fileMeta(id) {
-  return require('./db').one('SELECT id, name, mime, kind, size_bytes, html, scope, owner_user_id FROM files WHERE id = ?', id);
+  return require('./db').one('SELECT id, name, mime, kind, size_bytes, sha256, html, scope, owner_user_id FROM files WHERE id = ?', id);
 }
 
 /** Streams a stored file (with Range support) as an inline, non-cacheable response. */
-async function streamFile(file, req, res, { download = false } = {}) {
+async function streamFile(file, req, res, { download = false, publicCache = false } = {}) {
   const { all } = require('./db');
   const size = Number(file.size_bytes);
   let start = 0;
@@ -145,13 +199,24 @@ async function streamFile(file, req, res, { download = false } = {}) {
     'Content-Type': file.mime,
     'Content-Length': String(end - start + 1),
     'Accept-Ranges': 'bytes',
-    'Cache-Control': 'private, no-store, max-age=0',
+    // public logos never change under the same id; everything else stays behind the access check, uncached
+    'Cache-Control': publicCache ? 'public, max-age=604800, immutable' : 'private, no-store, max-age=0',
     'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${encodeURIComponent(file.name)}"`,
     'Content-Security-Policy': "default-src 'none'; sandbox",
     'X-Content-Type-Options': 'nosniff',
     'Cross-Origin-Resource-Policy': 'same-origin',
   });
   if (req.method === 'HEAD') { res.end(); return; }
+  const local = await ensureCached(file).catch(() => null);
+  if (local) {
+    await new Promise((resolve) => {
+      const rs = fs.createReadStream(local, { start, end });
+      rs.on('error', () => { res.destroy(); resolve(); });
+      rs.on('end', resolve);
+      rs.pipe(res);
+    });
+    return;
+  }
   const first = Math.floor(start / CHUNK);
   const last = Math.floor(end / CHUNK);
   const rows = await all('SELECT seq, data FROM file_chunks WHERE file_id = ? AND seq BETWEEN ? AND ? ORDER BY seq', file.id, first, last);
@@ -166,15 +231,19 @@ async function streamFile(file, req, res, { download = false } = {}) {
 }
 
 async function deleteFile(id) {
-  if (id) await require('./db').run('DELETE FROM files WHERE id = ?', id);
+  if (!id) return;
+  await require('./db').run('DELETE FROM files WHERE id = ?', id);
+  dropCache(id);
 }
 
 /** Whole stored file as a Buffer (small files only, e.g. logos), or null. */
 async function readFile(id, maxBytes = 3 * 1024 * 1024) {
   if (!id) return null;
   const { one, all } = require('./db');
-  const f = await one('SELECT id, size_bytes FROM files WHERE id = ?', id);
+  const f = await one('SELECT id, size_bytes, sha256 FROM files WHERE id = ?', id);
   if (!f || Number(f.size_bytes) > maxBytes) return null;
+  const local = await ensureCached(f).catch(() => null);
+  if (local) { try { return fs.readFileSync(local); } catch { /* fall back to the database */ } }
   const rows = await all('SELECT data FROM file_chunks WHERE file_id = ? ORDER BY seq', id);
   return Buffer.concat(rows.map((r) => Buffer.from(r.data)));
 }
@@ -188,4 +257,4 @@ function lessonHtml(body) {
   return /<[a-z][\s\S]*>/i.test(body) ? sanitizeHtml(body) : require('./util').esc(body).replace(/\n/g, '<br>');
 }
 
-module.exports = { readFile, isPngOrJpeg, lessonHtml, CHUNK, MAX_MB, sniffKind, sanitizeHtml, embedUrl, saveFile, fileMeta, streamFile, deleteFile };
+module.exports = { CACHE_DIR, readFile, isPngOrJpeg, lessonHtml, CHUNK, MAX_MB, sniffKind, sanitizeHtml, embedUrl, saveFile, fileMeta, streamFile, deleteFile };

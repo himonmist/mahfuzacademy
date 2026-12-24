@@ -53,3 +53,13 @@ Work through these in order and stop as soon as the data is back.
 - Before importing a guide or removing duplicates, download the learner data backup.
 - To retire a quiz, assignment or class, **unpublish** or close it. Do not delete it.
 - Once a week, check *Recycle bin & backups* and the latest *Database backup* run in GitHub Actions.
+
+## 5. Staying inside Neon's free plan (5 GB network transfer a month)
+
+On the free plan, a project that uses up its 5 GB of monthly network transfer has its database **suspended until the next billing period**. The whole site stops working, though no data is deleted. Every byte the app reads from Neon counts.
+
+- **Uploaded files are cached on the web server.** PDFs, submissions and logos live in the database (`file_chunks`, most of its 37 MB). The app now reads each file from Neon once, keeps a copy in `data/file-cache/` on the server, and serves every later view from there. Before this change, every PDF page view re-sent the file from Neon in 512 KB pieces. That was almost all of the 4.1 GB used in December. Set `FILE_CACHE_DIR` to move the cache, or `off` to disable it.
+- **Logos are cached by browsers** for a week. Their content never changes under the same id.
+- **The nightly backup skips uploaded file contents.** The full backup, including files, runs once a week, on Sunday UTC (Monday 03:07 Dhaka), or whenever you run the workflow by hand.
+- **Check usage** in the Neon console under *Project → Usage*. Neon emails at 80% and 100%.
+- **If it fills up anyway:** upgrade to the Launch plan. It has no monthly minimum, includes 500 GB of transfer, and charges for compute by usage. Alternatively, move file storage to Cloudflare R2, which has 10 GB free and no egress fees.

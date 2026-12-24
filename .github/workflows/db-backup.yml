@@ -2,12 +2,13 @@
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   DATABASE_URL       the Neon connection string (direct, not "-pooler", is best)
 #   BACKUP_PASSPHRASE  a long passphrase; backups are encrypted with it (keep a copy somewhere safe)
-# Each run stores an encrypted pg_dump as a workflow artifact for 90 days.
+# Each run stores an encrypted pg_dump as a workflow artifact for 90 days: nightly without uploaded file
+# contents, Sundays complete (names ending in -full).
 # Restore: see docs/DATA-SAFETY.md.
 name: Database backup
 on:
   schedule:
-    - cron: '7 21 * * *'   # 03:07 Dhaka time, every night
+    - cron: '7 21 * * *'   # 03:07 Dhaka time, every night (the Sunday UTC run, Monday 03:07 Dhaka, is the full backup)
   workflow_dispatch: {}
 permissions:
   contents: read
@@ -34,11 +35,13 @@ jobs:
           apt-get update -qq && apt-get install -y -qq gnupg >/dev/null
           STAMP=$(date -u +%Y-%m-%d-%H%M)
           mkdir -p out
-          pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --file=db.dump
+          # Neon's free plan allows 5 GB of network transfer a month. Uploaded files (file_chunks) are most of the
+          # database and never change, so they are only included in the Sunday backup (or when run by hand).
+          EXTRA="--exclude-table-data=file_chunks"
+          if [ "$(date -u +%u)" = "7" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then EXTRA=""; STAMP="$STAMP-full"; fi
+          pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges $EXTRA --file=db.dump
           pg_restore --list db.dump > out/contents-$STAMP.txt
-          for t in quiz_attempts submissions item_progress attendance enrollments users data_archive; do
-            echo "$t: $(psql "$DATABASE_URL" -Atc "SELECT COUNT(*) FROM $t")" >> out/counts-$STAMP.txt
-          done
+          psql "$DATABASE_URL" -Atc "SELECT 'quiz_attempts: ' || (SELECT COUNT(*) FROM quiz_attempts) || E'\\nsubmissions: ' || (SELECT COUNT(*) FROM submissions) || E'\\nitem_progress: ' || (SELECT COUNT(*) FROM item_progress) || E'\\nattendance: ' || (SELECT COUNT(*) FROM attendance) || E'\\nusers: ' || (SELECT COUNT(*) FROM users) || E'\\ndata_archive: ' || (SELECT COUNT(*) FROM data_archive)" > out/counts-$STAMP.txt
           cat out/counts-$STAMP.txt
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 \
             --output out/mahfuzacademy-$STAMP.dump.gpg db.dump
