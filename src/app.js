@@ -134,7 +134,15 @@ app.get('/healthz', async (req, res) => {
     const conf = require('./db').databaseUrl();
     const scheme = conf.url ? `postgresql (${conf.from})` : conf.invalid || 'missing';
     console.error('healthz: database check failed:', e && e.code, e && e.message);
-    res.status(503).set('Cache-Control', 'no-store').json({ ok: false, db: 'down', database_url: scheme, error: (e && e.code) || (e && e.name) || 'unknown' });
+    const fsx = require('node:fs');
+    res.status(503).set('Cache-Control', 'no-store').json({
+      ok: false, db: 'down', database_url: scheme, error: (e && e.code) || (e && e.name) || 'unknown',
+      // yes/no only: which settings exist, whether a .env file is present, and when this process started
+      settings_present: Object.fromEntries(['NEON_DATABASE_URL', 'PG_DATABASE_URL', 'DATABASE_URL'].map((k) => [k, Boolean(process.env[k])])),
+      settings_from_env_file: Boolean(process.env.__MA_ENV_FILE_KEYS) ? process.env.__MA_ENV_FILE_KEYS.split(',').filter((k) => /DATABASE_URL$/.test(k)) : [],
+      env_file: fsx.existsSync(require('node:path').join(__dirname, '..', '.env')),
+      started_at: new Date(Date.now() - process.uptime() * 1000).toISOString(),
+    });
   }
 });
 
