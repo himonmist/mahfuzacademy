@@ -58,6 +58,12 @@ async function ensureCached(file) {
   }
   return filling.get(file.id);
 }
+/** For /healthz: whether the disk cache works, and how many files it holds. */
+function cacheStatus() {
+  if (!CACHE_DIR) return { state: 'off' };
+  if (cacheBroken) return { state: 'broken' };
+  try { return { state: 'on', files: fs.readdirSync(CACHE_DIR).filter((f) => !f.endsWith('.tmp')).length }; } catch { return { state: 'on', files: 0 }; }
+}
 function dropCache(id) {
   if (!CACHE_DIR) return;
   try { for (const f of fs.readdirSync(CACHE_DIR)) if (f.startsWith(`${Number(id)}-`)) fs.rmSync(path.join(CACHE_DIR, f), { force: true }); } catch { /* no cache yet */ }
@@ -257,4 +263,4 @@ function lessonHtml(body) {
   return /<[a-z][\s\S]*>/i.test(body) ? sanitizeHtml(body) : require('./util').esc(body).replace(/\n/g, '<br>');
 }
 
-module.exports = { CACHE_DIR, readFile, isPngOrJpeg, lessonHtml, CHUNK, MAX_MB, sniffKind, sanitizeHtml, embedUrl, saveFile, fileMeta, streamFile, deleteFile };
+module.exports = { CACHE_DIR, cacheStatus, readFile, isPngOrJpeg, lessonHtml, CHUNK, MAX_MB, sniffKind, sanitizeHtml, embedUrl, saveFile, fileMeta, streamFile, deleteFile };

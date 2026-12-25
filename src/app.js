@@ -128,7 +128,7 @@ app.get('/healthz', async (req, res) => {
     if (!bootPromise) bootPromise = boot().catch((e) => { bootPromise = null; throw e; });
     await bootPromise;
     await one('SELECT 1 AS ok');
-    res.set('Cache-Control', 'no-store').json({ ok: true, db: 'up' });
+    res.set('Cache-Control', 'no-store').json({ ok: true, db: 'up', file_cache: require('./storage').cacheStatus() });
   } catch (e) {
     // Only the kind of failure is shown (error code, which setting is wrong), never the URL, user or password.
     const url = process.env.DATABASE_URL || '';
