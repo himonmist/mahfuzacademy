@@ -68,5 +68,5 @@ On the free plan, a project that uses up its 5 GB of monthly network transfer ha
 
 Open https://mahfuzacademy.site/healthz. It shows `"ok":true` when the database is reachable. Otherwise it shows `database_url`, the type of address the app was given, and `error`, the kind of failure.
 
-- **`"database_url":"mysql"` or `"missing"`:** the Hostinger setting `DATABASE_URL` must be the Neon string that starts with `postgresql://`. After changing it, redeploy the app so the new value is used.
+- **`"database_url":"mysql"` or `"missing"`:** Hostinger can set `DATABASE_URL` itself when a MySQL database is linked to the site. Add a variable named **`NEON_DATABASE_URL`** with the Neon string that starts with `postgresql://`. The app always prefers that name and ignores a MySQL `DATABASE_URL`. Redeploy afterwards.
 - **A Neon error code with `"database_url":"postgresql"`:** Neon is down or paused, for example at the monthly transfer limit. Check the Neon console.

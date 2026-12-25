@@ -131,8 +131,8 @@ app.get('/healthz', async (req, res) => {
     res.set('Cache-Control', 'no-store').json({ ok: true, db: 'up', file_cache: require('./storage').cacheStatus() });
   } catch (e) {
     // Only the kind of failure is shown (error code, which setting is wrong), never the URL, user or password.
-    const url = process.env.DATABASE_URL || '';
-    const scheme = (/^([a-z0-9+.-]+):\/\//i.exec(url) || [])[1] || (url ? 'invalid' : 'missing');
+    const conf = require('./db').databaseUrl();
+    const scheme = conf.url ? `postgresql (${conf.from})` : conf.invalid || 'missing';
     console.error('healthz: database check failed:', e && e.code, e && e.message);
     res.status(503).set('Cache-Control', 'no-store').json({ ok: false, db: 'down', database_url: scheme, error: (e && e.code) || (e && e.name) || 'unknown' });
   }

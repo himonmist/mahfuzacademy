@@ -1,7 +1,8 @@
 'use strict';
 /**
  * Postgres data layer.
- *  - Production: DATABASE_URL = Neon Postgres (pooled connection string, sslmode=require).
+ *  - Production: Neon Postgres. The connection string is read from NEON_DATABASE_URL (preferred: hosting panels
+ *    such as Hostinger may set DATABASE_URL themselves to a MySQL database), else from DATABASE_URL.
  *  - Local dev / tests: embedded Postgres (PGlite) in ./data/pglite, or in memory with PGLITE_DIR=memory.
  * Queries use `?` placeholders (converted to $1..$n) and are always parameterised.
  */
@@ -17,22 +18,35 @@ const toPg = (sql) => {
   return sql.replace(/\?/g, () => `$${++i}`);
 };
 
+const isPg = (u) => /^postgres(ql)?:\/\//i.test(u || '');
+/**
+ * The Postgres connection string. A DATABASE_URL that is not Postgres (for example a mysql:// one added by the
+ * hosting panel) is never used, and the app never falls back to the embedded test database when one is set.
+ */
+function databaseUrl() {
+  for (const k of ['NEON_DATABASE_URL', 'PG_DATABASE_URL', 'DATABASE_URL']) if (isPg(process.env[k])) return { url: process.env[k], from: k };
+  const other = process.env.NEON_DATABASE_URL || process.env.PG_DATABASE_URL || process.env.DATABASE_URL;
+  return { url: null, from: null, invalid: other ? ((/^([a-z0-9+.-]+):\/\//i.exec(other) || [])[1] || 'invalid') : null };
+}
+
 let driverPromise = null;
 
 /** Returns { query(text, params) -> {rows, rowCount}, transaction(fn), kind } */
 function driver() {
   if (driverPromise) return driverPromise;
   driverPromise = (async () => {
-    if (process.env.DATABASE_URL) {
+    const conf = databaseUrl();
+    if (conf.invalid) throw Object.assign(new Error(`The database setting is a ${conf.invalid} address; set NEON_DATABASE_URL to the Neon postgresql:// connection string.`), { code: 'DATABASE_URL_NOT_POSTGRES' });
+    if (conf.url) {
       const { Pool, types } = require('pg');
       types.setTypeParser(20, (v) => parseInt(v, 10)); // int8 (COUNT)
       types.setTypeParser(1700, (v) => parseFloat(v)); // numeric (ROUND/AVG)
       const pool = new Pool({
-        connectionString: process.env.DATABASE_URL,
+        connectionString: conf.url,
         max: Number(process.env.PG_POOL_MAX || 3),
         idleTimeoutMillis: 10000,
         connectionTimeoutMillis: 15000,
-        ssl: /sslmode=disable/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: process.env.PG_SSL_NO_VERIFY !== 'true' },
+        ssl: /sslmode=disable/.test(conf.url) ? false : { rejectUnauthorized: process.env.PG_SSL_NO_VERIFY !== 'true' },
       });
       pool.on('error', (e) => console.error('pg pool error', e.message));
       return {
@@ -140,4 +154,4 @@ async function logActivity({ actorType, actorId = null, actorLabel = null, actio
   }
 }
 
-module.exports = { ...root, tx, ready, logActivity, driver };
+module.exports = { ...root, tx, ready, logActivity, driver, databaseUrl };

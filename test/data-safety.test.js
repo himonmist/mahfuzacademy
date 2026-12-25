@@ -203,3 +203,22 @@ test('stored files are read from the database once, then served from the local d
   await storage.deleteFile(id);
   assert.ok(!require('node:fs').readdirSync(storage.CACHE_DIR).some((x) => x.startsWith(`${id}-`)), 'cache removed with the file');
 });
+
+test('database setting: NEON_DATABASE_URL wins, a mysql:// DATABASE_URL from the hosting panel is never used', () => {
+  const keys = ['NEON_DATABASE_URL', 'PG_DATABASE_URL', 'DATABASE_URL'];
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  try {
+    for (const k of keys) delete process.env[k];
+    assert.deepEqual(db.databaseUrl(), { url: null, from: null, invalid: null });
+    process.env.DATABASE_URL = 'mysql://u:p@localhost/db';
+    assert.equal(db.databaseUrl().invalid, 'mysql');
+    assert.equal(db.databaseUrl().url, null);
+    process.env.NEON_DATABASE_URL = 'postgresql://u:p@ep-x.neon.tech/neondb?sslmode=require';
+    assert.deepEqual(db.databaseUrl(), { url: process.env.NEON_DATABASE_URL, from: 'NEON_DATABASE_URL' });
+    delete process.env.NEON_DATABASE_URL;
+    process.env.DATABASE_URL = 'postgres://u:p@host/db';
+    assert.equal(db.databaseUrl().from, 'DATABASE_URL');
+  } finally {
+    for (const k of keys) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
+  }
+});

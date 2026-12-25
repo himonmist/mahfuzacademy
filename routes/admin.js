@@ -215,7 +215,7 @@ router.post('/reviews/:id/toggle', async (req, res) => {
 const SETTING_KEYS = ['bkash_number', 'nagad_number', 'payment_note', 'contact_email', 'contact_phone', 'whatsapp_number', 'contact_address', 'cert_signer_title', 'hero_title', 'hero_subtitle', 'facebook_url', 'linkedin_url', 'youtube_url', 'google_site_verification', 'bing_site_verification'];
 router.get('/settings', async (req, res) => {
   res.render('admin/settings', { title: 'Settings', admins: await all('SELECT id, name, email, created_at FROM admins ORDER BY id'), keys: SETTING_KEYS,
-    diag: { db: process.env.DATABASE_URL ? 'Postgres (Neon)' : 'Embedded PGlite (development)', smtp: smtpConfigured(), sslcz: pay.sslczConfigured() ? (process.env.SSLCZ_SANDBOX === 'false' ? 'Live' : 'Sandbox') : 'Not configured', https: req.secure, ip: req.ip, maxUpload: storage.MAX_MB } });
+    diag: { db: require('../src/db').databaseUrl().url ? `Postgres (Neon, ${require('../src/db').databaseUrl().from})` : 'Embedded PGlite (development)', smtp: smtpConfigured(), sslcz: pay.sslczConfigured() ? (process.env.SSLCZ_SANDBOX === 'false' ? 'Live' : 'Sandbox') : 'Not configured', https: req.secure, ip: req.ip, maxUpload: storage.MAX_MB } });
 });
 router.post('/settings/test-email', rateLimit({ max: 10 }), async (req, res) => {
   const { sendMail } = require('../src/mailer');
