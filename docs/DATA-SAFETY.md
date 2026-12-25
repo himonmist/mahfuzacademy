@@ -63,3 +63,10 @@ On the free plan, a project that uses up its 5 GB of monthly network transfer ha
 - **The nightly backup skips uploaded file contents.** The full backup, including files, runs once a week, on Sunday UTC (Monday 03:07 Dhaka), or whenever you run the workflow by hand.
 - **Check usage** in the Neon console under *Project → Usage*. Neon emails at 80% and 100%.
 - **If it fills up anyway:** upgrade to the Launch plan. It has no monthly minimum, includes 500 GB of transfer, and charges for compute by usage. Alternatively, move file storage to Cloudflare R2, which has 10 GB free and no egress fees.
+
+## 6. If the site shows "Internal Server Error"
+
+Open https://mahfuzacademy.site/healthz. It shows `"ok":true` when the database is reachable. Otherwise it shows `database_url`, the type of address the app was given, and `error`, the kind of failure.
+
+- **`"database_url":"mysql"` or `"missing"`:** the Hostinger setting `DATABASE_URL` must be the Neon string that starts with `postgresql://`. After changing it, redeploy the app so the new value is used.
+- **A Neon error code with `"database_url":"postgresql"`:** Neon is down or paused, for example at the monthly transfer limit. Check the Neon console.
