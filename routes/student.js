@@ -56,7 +56,13 @@ router.get('/me', requireUser, async (req, res) => {
     all(`SELECT a.*, c.title AS course_title FROM announcements a JOIN enrollments e ON e.course_id = a.course_id AND e.user_id = ? AND e.status = 'active'
          JOIN courses c ON c.id = a.course_id ORDER BY a.id DESC LIMIT 5`, uid),
   ]);
-  res.render('student/dashboard', { title: 'My learning · MahfuzAcademy', courses, certCount: certCount.n, libCount: libCount.n, announcements });
+  // Course-level quizzes (exams) the learner has not finished: shown at the top so nobody has to scroll for them.
+  const exams = await all(`SELECT q.id, q.title, q.course_id, q.is_open, q.time_limit_min, c.title AS course_title FROM quizzes q
+       JOIN courses c ON c.id = q.course_id JOIN enrollments e ON e.course_id = q.course_id AND e.user_id = ? AND e.status = 'active'
+      WHERE q.module_id IS NULL AND q.published = 1
+        AND (q.max_attempts = 0 OR (SELECT COUNT(*) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.user_id = ? AND a.status NOT IN ('voided', 'in_progress')) < q.max_attempts)
+      ORDER BY q.is_open DESC, q.id`, uid, uid);
+  res.render('student/dashboard', { title: 'My learning · MahfuzAcademy', courses, certCount: certCount.n, libCount: libCount.n, announcements, exams });
 });
 
 router.get('/me/progress/:cid', requireUser, async (req, res, next) => {

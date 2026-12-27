@@ -152,3 +152,15 @@ test('the course admin page shows the exam with its open switch near the top', a
   assert.equal(back.location, `/admin/courses/${course.id}`);
   await db.run('UPDATE quizzes SET is_open = 0 WHERE id = ?', quiz.id);
 });
+
+test('learners find the exam at the top of My learning and of the course page', async () => {
+  const quiz = await db.one('SELECT * FROM quizzes WHERE course_id = ? AND title = ?', course.id, DATA.title);
+  const { c } = await learner();
+  let r = await c.get('/me');
+  assert.ok(r.text.includes(`?item=q${quiz.id}`) && r.text.includes('Opens when your trainer starts it'));
+  r = await c.get(`/learn/${course.id}`);
+  assert.ok(r.text.includes(`?item=q${quiz.id}`));
+  await db.run('UPDATE quizzes SET is_open = 1 WHERE id = ?', quiz.id);
+  assert.match((await c.get('/me')).text, /Take quiz/);
+  await db.run('UPDATE quizzes SET is_open = 0 WHERE id = ?', quiz.id);
+});

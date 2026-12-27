@@ -3,6 +3,9 @@
   <div class="wrap">
     <span class="kicker" style="color:#fff">My learning</span>
     <h1>Hi <%= user.name.split(' ')[0] %>, keep the <em class="lime">streak</em> going!</h1>
+  <% (typeof exams === 'undefined' ? [] : exams).forEach((q) => { %><a class="card mt-2" href="/learn/<%= q.course_id %>?item=q<%= q.id %>" style="display:flex;justify-content:space-between;align-items:center;gap:.8rem;border-left:8px solid <%= Number(q.is_open) ? 'var(--green)' : 'var(--orange)' %>;text-decoration:none">
+    <span><b>📝 <%= q.title %></b><br><span class="small muted"><%= q.course_title %> · <%= q.time_limit_min %> min</span><br><span class="small"><%= Number(q.is_open) ? '🟢 Open now: tap to read the rules and start' : '🔒 Opens when your trainer starts it · tap to read the rules' %></span></span>
+    <span class="btn btn-sm <%= Number(q.is_open) ? 'btn-orange' : 'btn-ghost' %>"><%= Number(q.is_open) ? 'Take quiz →' : 'View →' %></span></a><% }) %>
     <div class="grid g4 mt-2">
       <div class="statbox"><b><%= courses.filter(c => c.status === 'active').length %></b>enrolled courses</div>
       <div class="statbox"><b><%= courses.filter(c => c.completed_at).length %></b>completed</div>
