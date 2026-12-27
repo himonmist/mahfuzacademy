@@ -84,7 +84,7 @@ async function curriculum(courseId, { userId = null, preview = false, today = ut
   const [modules, items, quizzes, assignments] = await Promise.all([
     all('SELECT * FROM modules WHERE course_id = ? ORDER BY position, id', courseId),
     all(`SELECT id, module_id, title, kind, duration_min, is_preview, required, published, position FROM items WHERE course_id = ?${pub} ORDER BY position, id`, courseId),
-    all(`SELECT id, module_id, title, is_final, required, time_limit_min, pass_pct, max_attempts, published, position FROM quizzes WHERE course_id = ?${pub} ORDER BY position, id`, courseId),
+    all(`SELECT id, module_id, title, is_final, required, time_limit_min, pass_pct, max_attempts, published, is_open, position FROM quizzes WHERE course_id = ?${pub} ORDER BY position, id`, courseId),
     all(`SELECT id, module_id, title, max_marks, pass_marks, due_at, required, published, position FROM assignments WHERE course_id = ?${pub} ORDER BY position, id`, courseId),
   ]);
   const doneItems = new Set();
@@ -109,7 +109,7 @@ async function curriculum(courseId, { userId = null, preview = false, today = ut
   const entry = (type, x) => {
     const base = { type, id: x.id, key: `${type[0]}${x.id}`, title: x.title, required: Boolean(Number(x.required)), module_id: x.module_id, locked: !isOpen(x.module_id), published: Boolean(Number(x.published)) };
     if (type === 'item') return { ...base, kind: x.kind, duration: x.duration_min, preview: Boolean(Number(x.is_preview)), done: doneItems.has(x.id) };
-    if (type === 'quiz') { const b = best.get(x.id); return { ...base, isFinal: Boolean(Number(x.is_final)), best: b ? b.pct : null, done: Boolean(b && b.passed), attempted: Boolean(b), attempts: attemptsUsed.get(x.id) || 0, maxAttempts: x.max_attempts, timeLimit: x.time_limit_min, passPct: x.pass_pct }; }
+    if (type === 'quiz') { const b = best.get(x.id); return { ...base, isFinal: Boolean(Number(x.is_final)), best: b ? b.pct : null, done: Boolean(b && b.passed), attempted: Boolean(b), attempts: attemptsUsed.get(x.id) || 0, maxAttempts: x.max_attempts, timeLimit: x.time_limit_min, passPct: x.pass_pct, isOpen: x.is_open === undefined || x.is_open === null ? true : Boolean(Number(x.is_open)) }; }
     const s = submissions.get(x.id);
     return { ...base, maxMarks: x.max_marks, passMarks: x.pass_marks, due: x.due_at, submission: s || null, done: passedSubmission(x, s) };
   };
@@ -120,7 +120,7 @@ async function curriculum(courseId, { userId = null, preview = false, today = ut
   ];
   const sections = modules.map((m) => ({ ...m, open: openById.get(m.id), entries: group(m.id) }));
   const loose = group(null);
-  if (loose.length) sections.push({ id: null, title: 'Final assessment', description: 'Course-level quizzes and assignments', open: true, entries: loose });
+  if (loose.length) sections.push({ id: null, title: 'Assessments & exams', description: 'Course-level quizzes and assignments', open: true, entries: loose });
   const flat = sections.flatMap((s) => s.entries);
   const progress = computeProgress({ items, quizzes, assignments, doneItems, passedQuizzes, submissions });
   const finals = quizzes.filter((q) => Number(q.is_final));

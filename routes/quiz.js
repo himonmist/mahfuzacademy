@@ -30,7 +30,7 @@ function needUser(req, res) {
 async function finalize(attempt, reason) {
   const quiz = await one('SELECT * FROM quizzes WHERE id = ?', attempt.quiz_id);
   const layout = JSON.parse(attempt.layout);
-  const qs = await all('SELECT id, correct, points FROM quiz_questions WHERE quiz_id = ?', attempt.quiz_id);
+  const qs = await all('SELECT id, correct, correct_multi, points FROM quiz_questions WHERE quiz_id = ?', attempt.quiz_id);
   const g = qe.grade(layout, JSON.parse(attempt.answers || '{}'), new Map(qs.map((q) => [q.id, q])));
   const passed = g.pct >= quiz.pass_pct ? 1 : 0;
   const status = reason === 'submitted' ? 'submitted' : 'auto_submitted';
@@ -58,6 +58,11 @@ async function loadAttempt(req, res) {
   return { attempt: a };
 }
 
+/** Ids of a quiz's multiple-select questions. */
+async function multiIds(quizId) {
+  return new Set((await all('SELECT id FROM quiz_questions WHERE quiz_id = ? AND correct_multi IS NOT NULL', quizId)).map((r) => r.id));
+}
+
 router.post('/quiz/:id/start', rateLimit({ max: 30 }), async (req, res) => {
   if (!needUser(req, res)) return;
   const quiz = await one('SELECT * FROM quizzes WHERE id = ? AND published = 1', Number(req.params.id));
@@ -66,6 +71,7 @@ router.post('/quiz/:id/start', rateLimit({ max: 30 }), async (req, res) => {
   const v = await access.courseAccess(res.locals, quiz.course_id);
   if (v.state !== 'active') { req.flash('error', v.state === 'view_only' ? 'This course is in view-only mode: quizzes are closed.' : 'Enroll in the course to take this quiz.'); return res.redirect(back); }
   if (quiz.module_id && !access.moduleOpen(await one('SELECT * FROM modules WHERE id = ?', quiz.module_id), util.today())) { req.flash('error', 'This quiz is not open yet.'); return res.redirect(back); }
+  if (!Number(quiz.is_open)) { req.flash('error', 'This quiz is not open yet. Please wait until your trainer opens it, then refresh the page.'); return res.redirect(back); }
   if (req.body.agree !== 'on') { req.flash('error', 'Please accept the exam integrity rules to start.'); return res.redirect(back); }
   const uid = res.locals.user.id;
   const questions = (await all('SELECT id, options FROM quiz_questions WHERE quiz_id = ? ORDER BY position, id', quiz.id)).map((q) => ({ ...q, options: JSON.parse(q.options) }));
@@ -102,9 +108,10 @@ router.get('/quiz/attempt/:token', async (req, res) => {
   const quiz = await one('SELECT * FROM quizzes WHERE id = ?', a.quiz_id);
   const course = await one('SELECT id, title FROM courses WHERE id = ?', quiz.course_id);
   const layout = JSON.parse(a.layout);
-  const byId = new Map((await all('SELECT id, question, options FROM quiz_questions WHERE quiz_id = ?', quiz.id)).map((q) => [q.id, q]));
+  const byId = new Map((await all('SELECT id, question, options, correct_multi FROM quiz_questions WHERE quiz_id = ?', quiz.id)).map((q) => [q.id, q]));
   // Only the question text and options in this attempt's order: no ids of correct answers, no explanations.
-  const questions = layout.map((slot) => { const q = byId.get(slot.q); const opts = JSON.parse(q.options); return { id: q.id, text: q.question, options: slot.o.map((i) => opts[i]) }; });
+  // A multiple-select question only says that it has several answers, not how many.
+  const questions = layout.map((slot) => { const q = byId.get(slot.q); const opts = JSON.parse(q.options); return { id: q.id, text: q.question, options: slot.o.map((i) => opts[i]), multi: Boolean(qe.multiOf(q)) }; });
   res.set('Cache-Control', 'no-store');
   res.render('learn/quiz-attempt', { title: `${quiz.title} · Exam`, quiz, course, a, questions, answers: JSON.parse(a.answers || '{}'), remainingMs: Math.max(0, new Date(a.deadline_at).getTime() - Date.now()), watermark: util.watermark(res.locals.user) });
 });
@@ -116,7 +123,8 @@ router.post('/quiz/attempt/:token/answer', async (req, res) => {
   const a = r.attempt;
   if (a.status !== 'in_progress') return res.status(409).json({ error: 'closed', redirect: `/quiz/result/${a.id}` });
   const layout = JSON.parse(a.layout);
-  const val = qe.cleanAnswer(layout, req.body.q, req.body.a);
+  const multi = await multiIds(a.quiz_id);
+  const val = qe.cleanAnswer(layout, req.body.q, req.body.a, multi.has(Number(req.body.q)));
   if (val === null) return res.status(400).json({ error: 'invalid' });
   // jsonb-free atomic merge: re-read inside a transaction
   await tx(async (t) => {
@@ -162,8 +170,13 @@ router.post('/quiz/attempt/:token/submit', async (req, res) => {
     // Final answers sent with the form (anything not yet auto-saved), validated against the layout.
     const layout = JSON.parse(a.layout);
     const ans = JSON.parse(a.answers || '{}');
+    const multi = await multiIds(a.quiz_id);
     for (const slot of layout) {
-      const v = qe.cleanAnswer(layout, slot.q, req.body[`q${slot.q}`]);
+      const isMulti = multi.has(slot.q);
+      const sent = req.body[`q${slot.q}`];
+      // A multiple-select question the form sent nothing for keeps its auto-saved answer.
+      if (isMulti && sent === undefined) continue;
+      const v = qe.cleanAnswer(layout, slot.q, sent, isMulti);
       if (v !== null) ans[slot.q] = v;
     }
     await run("UPDATE quiz_attempts SET answers = ? WHERE id = ? AND status = 'in_progress'", JSON.stringify(ans), a.id);
@@ -190,7 +203,11 @@ router.get('/quiz/result/:id', async (req, res, next) => {
     const qs = await all('SELECT * FROM quiz_questions WHERE quiz_id = ?', quiz.id);
     const g = qe.grade(layout, JSON.parse(a.answers || '{}'), new Map(qs.map((q) => [q.id, q])));
     const byId = new Map(qs.map((q) => [q.id, q]));
-    review = g.details.map((d) => { const q = byId.get(d.q); return { text: q.question, options: JSON.parse(q.options), chosen: d.chosen, correct: d.correct, ok: d.ok, explanation: q.explanation }; });
+    review = g.details.map((d) => {
+      const q = byId.get(d.q);
+      const has = (v, k) => (Array.isArray(v) ? v.includes(k) : v === k);
+      return { text: q.question, options: JSON.parse(q.options), multi: Boolean(d.multi), isChosen: (k) => has(d.chosen, k), isCorrect: (k) => has(d.correct, k), ok: d.ok, explanation: q.explanation };
+    });
   }
   const events = await all('SELECT kind, created_at FROM quiz_violations WHERE attempt_id = ? ORDER BY id', a.id);
   const cert = await one('SELECT uid FROM certificates WHERE course_id = ? AND user_id = ?', course.id, a.user_id);

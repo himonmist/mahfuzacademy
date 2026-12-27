@@ -419,4 +419,8 @@ CREATE TABLE IF NOT EXISTS data_archive (
   restored_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_data_archive_table ON data_archive(table_name, archived_at);
-CREATE INDEX IF NOT EXISTS idx_data_archive_user ON data_archive(user_id)
+CREATE INDEX IF NOT EXISTS idx_data_archive_user ON data_archive(user_id);
+-- Live quizzes: the trainer opens and closes them. Multiple-select questions keep every correct option.
+ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS is_open INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS opened_at TIMESTAMPTZ;
+ALTER TABLE quiz_questions ADD COLUMN IF NOT EXISTS correct_multi TEXT;

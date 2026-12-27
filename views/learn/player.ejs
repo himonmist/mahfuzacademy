@@ -69,19 +69,28 @@
       <% if (!preview && state === 'active') { %>
         <% if (open) { %><a class="btn btn-orange mt-3" href="/quiz/attempt/<%= open.token %>">Resume attempt →</a>
         <% } else if (!quiz.max_attempts || used < quiz.max_attempts) { %>
+        <% const isOpen = quiz.is_open === undefined || quiz.is_open === null || Number(quiz.is_open); const oneShot = Number(quiz.max_attempts) === 1; %>
         <form class="card mt-3" method="post" action="/quiz/<%= quiz.id %>/start" style="border-top:6px solid var(--red)">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <h3>🛡️ Exam integrity rules</h3>
+          <h3>📋 Read before you start</h3>
           <ul class="rules">
-            <li>The quiz opens in <b>full screen</b>. Leaving full screen, switching tabs or apps, or minimising is recorded.</li>
-            <li>Copy, paste, right-click, printing and screenshot keys are blocked and recorded.</li>
-            <li>Using AI tools, websites, books or other people is not allowed.</li>
-            <li>The quiz works in one browser tab on one device only.</li>
-            <li>After <b><%= quiz.max_violations || 'unlimited' %></b> integrity events the quiz is <b>submitted automatically</b>.</li>
-            <li>Questions and options are shuffled for every learner. The timer runs on the server.</li>
+            <li>You have <b><%= quiz.time_limit_min %> minutes</b>. The timer starts when you press Start and keeps running even if you close the page. When time is up, your saved answers are submitted automatically.</li>
+            <% if (oneShot) { %><li>You can take this quiz <b>only once</b>. You cannot restart or retake it, so start only when you are ready, on a charged device with stable internet.</li>
+            <% } else if (quiz.max_attempts) { %><li>You can take this quiz <b><%= quiz.max_attempts %> times</b>.</li><% } %>
+            <li>The quiz locks the screen in <b>full screen</b>. Do not leave full screen, switch tabs, open another app or minimise the window: each time is recorded.</li>
+            <li>Use <b>one browser on one device</b>. Do not change browser or device during the quiz, and do not open it in a second tab. The attempt stays locked to the browser where you started.</li>
+            <li>Copy, paste, right-click, printing and screenshots are blocked and recorded. Using AI tools, websites, notes or other people is not allowed.</li>
+            <li>After <b><%= quiz.max_violations || 'unlimited' %></b> recorded events the quiz is <b>submitted automatically</b>.</li>
+            <li>Each answer is saved as soon as you tick it. Some questions need <b>more than one answer</b>: they say "Select all correct answers".</li>
+            <li>Your score<%= quiz.show_answers === 'after_submit' ? ' and the correct answers' : '' %> appear right after you submit. Pass mark: <b><%= quiz.pass_pct %>%</b>.</li>
           </ul>
-          <label class="check"><input type="checkbox" name="agree" required> I agree and will complete this quiz honestly, on my own.</label>
+          <% if (!isOpen) { %>
+            <div class="banner view mt-2" style="font-size:1.05rem">🔒 <b>This quiz is not open yet.</b> Your trainer will open it for everyone at the same time. Refresh this page when the trainer tells you it is open.</div>
+            <button class="btn btn-ghost mt-2" type="button" disabled>Waiting for the trainer to open the quiz</button>
+          <% } else { %>
+          <label class="check"><input type="checkbox" name="agree" required> I have read the rules. I will complete this quiz honestly, on my own<%= oneShot ? ', and I know I have only one attempt' : '' %>.</label>
           <button class="btn btn-orange mt-2" type="submit">Start quiz in full screen</button>
+          <% } %>
         </form>
         <% } else { %><div class="banner view mt-3">You have used all attempts for this quiz.</div><% } %>
       <% } %>
@@ -101,7 +110,7 @@
       <% s.entries.forEach((e) => { %>
         <a class="<%= entry && entry.key === e.key ? 'cur' : '' %> <%= e.locked ? 'locked' : '' %>" href="/learn/<%= course.id %>?item=<%= e.key %>">
           <span class="lcheck <%= e.done ? 'on' : '' %>" data-check="<%= e.key %>"><%= e.done ? '✓' : '' %></span>
-          <span class="grow"><%= e.title %><br><span class="xs muted"><%= icon(e) %> <%= e.type === 'quiz' ? (e.isFinal ? 'Final quiz' : 'Quiz') + (e.best !== null ? ' · best ' + e.best + '%' : '') : e.type === 'assignment' ? 'Assignment' + (e.submission ? ' · ' + e.submission.status : '') : e.kind.toUpperCase() %><%= e.duration ? ' · ' + e.duration + ' min' : '' %><%= e.required ? '' : ' · optional' %><%= !e.published ? ' · hidden' : '' %></span></span>
+          <span class="grow"><%= e.title %><br><span class="xs muted"><%= icon(e) %> <%= e.type === 'quiz' ? (e.isFinal ? 'Final quiz' : 'Quiz') + (e.best !== null ? ' · best ' + e.best + '%' : '') + (e.isOpen === false && !e.attempted ? ' · 🔒 not open yet' : '') : e.type === 'assignment' ? 'Assignment' + (e.submission ? ' · ' + e.submission.status : '') : e.kind.toUpperCase() %><%= e.duration ? ' · ' + e.duration + ' min' : '' %><%= e.required ? '' : ' · optional' %><%= !e.published ? ' · hidden' : '' %></span></span>
         </a>
       <% }) %>
     <% }) %>

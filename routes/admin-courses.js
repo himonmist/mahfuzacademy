@@ -395,13 +395,13 @@ function quizFields(b) {
     pass_pct: util.clamp(util.int(b.pass_pct, 60), 1, 100), max_attempts: util.clamp(util.int(b.max_attempts, 2), 0, 50),
     questions_per_attempt: optInt(b.questions_per_attempt) || null, max_violations: util.clamp(util.int(b.max_violations, 3), 0, 50),
     show_answers: ['never', 'after_submit', 'after_pass', 'after_final_attempt'].includes(b.show_answers) ? b.show_answers : 'after_submit',
-    published: flag(b.published),
+    published: flag(b.published), is_open: flag(b.is_open),
   };
 }
 router.get('/courses/:id/quizzes/new', async (req, res) => {
   const c = await loadCourse(req, res);
   if (!c) return;
-  res.render('admin/quiz-form', { title: 'New quiz', c, q: { module_id: optInt(req.query.module), is_final: req.query.final ? 1 : 0, required: 1, time_limit_min: 15, pass_pct: 60, max_attempts: 2, max_violations: 3, show_answers: 'after_submit', published: 1 }, modules: await modulesOf(c.id) });
+  res.render('admin/quiz-form', { title: 'New quiz', c, q: { module_id: optInt(req.query.module), is_final: req.query.final ? 1 : 0, required: 1, time_limit_min: 15, pass_pct: 60, max_attempts: 2, max_violations: 3, show_answers: 'after_submit', published: 1, is_open: 1 }, modules: await modulesOf(c.id) });
 });
 router.post('/courses/:id/quizzes', async (req, res) => {
   const c = await loadCourse(req, res);
@@ -419,8 +419,10 @@ router.get('/quizzes/:qid', async (req, res) => {
   const q = await loadQuiz(req);
   if (!q) return res.redirect('/admin/courses');
   const c = await one('SELECT * FROM courses WHERE id = ?', q.course_id);
-  const questions = (await all('SELECT * FROM quiz_questions WHERE quiz_id = ? ORDER BY position, id', q.id)).map((x) => ({ ...x, options: JSON.parse(x.options) }));
-  res.render('admin/quiz', { title: q.title, q, c, questions, modules: await modulesOf(c.id) });
+  const questions = (await all('SELECT * FROM quiz_questions WHERE quiz_id = ? ORDER BY position, id', q.id)).map((x) => ({ ...x, options: JSON.parse(x.options), multi: require('../src/quiz-engine').multiOf(x) }));
+  const live = await one(`SELECT COUNT(*) FILTER (WHERE status = 'in_progress') AS running, COUNT(*) FILTER (WHERE status IN ('submitted', 'auto_submitted')) AS done,
+      COUNT(*) FILTER (WHERE passed = 1 AND status <> 'voided') AS passed FROM quiz_attempts WHERE quiz_id = ?`, q.id);
+  res.render('admin/quiz', { title: q.title, q, c, questions, live, modules: await modulesOf(c.id) });
 });
 router.post('/quizzes/:qid', async (req, res) => {
   const q = await loadQuiz(req);
@@ -429,9 +431,26 @@ router.post('/quizzes/:qid', async (req, res) => {
   if (f.module_id && !(await one('SELECT 1 AS x FROM modules WHERE id = ? AND course_id = ?', f.module_id, q.course_id))) f.module_id = null;
   f.title = f.title || q.title;
   const cols = Object.keys(f);
-  await run(`UPDATE quizzes SET ${cols.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, ...Object.values(f), q.id);
+  await run(`UPDATE quizzes SET ${cols.map((k) => `${k} = ?`).join(', ')}${f.is_open && !Number(q.is_open) ? ', opened_at = now()' : ''} WHERE id = ?`, ...Object.values(f), q.id);
+  if (Boolean(f.is_open) !== Boolean(Number(q.is_open))) await log(req, f.is_open ? 'quiz_open' : 'quiz_close', f.title, q.course_id);
   req.flash('success', 'Quiz settings saved.');
   res.redirect(`/admin/quizzes/${q.id}`);
+});
+/** One-click open / close: learners can start an open quiz; attempts already running finish normally when it closes. */
+router.post('/quizzes/:qid/open', async (req, res) => {
+  const q = await loadQuiz(req);
+  if (!q) return res.redirect('/admin/courses');
+  const open = req.body.open === '1';
+  if (open) {
+    const n = (await one('SELECT COUNT(*) AS n FROM quiz_questions WHERE quiz_id = ?', q.id)).n;
+    if (!n) { req.flash('error', 'Add questions before opening this quiz.'); return res.redirect(`/admin/quizzes/${q.id}`); }
+    await run('UPDATE quizzes SET is_open = 1, published = 1, opened_at = now() WHERE id = ?', q.id);
+  } else {
+    await run('UPDATE quizzes SET is_open = 0 WHERE id = ?', q.id);
+  }
+  await log(req, open ? 'quiz_open' : 'quiz_close', q.title, q.course_id);
+  req.flash('success', open ? `"${q.title}" is now OPEN. Learners can start it.` : `"${q.title}" is now CLOSED. New attempts cannot start; running attempts finish normally.`);
+  res.redirect(req.body.back === 'course' ? `/admin/courses/${q.course_id}` : `/admin/quizzes/${q.id}`);
 });
 router.post('/quizzes/:qid/delete', async (req, res) => {
   const q = await loadQuiz(req);
@@ -470,17 +489,18 @@ function parseBulk(text) {
     const ls = block.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
     if (ls.length < 3) continue;
     const opts = [];
-    let correct = -1;
+    const corrects = [];
     let expl = null;
     const qtext = [];
     for (const l of ls) {
       const m = /^(\*)?\s*([A-Fa-f])[).:-]\s*(.+)$/.exec(l);
       const e = /^explanation\s*:\s*(.+)$/i.exec(l);
       if (e) expl = e[1];
-      else if (m && qtext.length) { if (m[1]) correct = opts.length; opts.push(m[3]); }
+      else if (m && qtext.length) { if (m[1]) corrects.push(opts.length); opts.push(m[3]); }
       else if (!opts.length) qtext.push(l);
     }
-    if (qtext.length && opts.length >= 2 && correct >= 0) out.push({ question: qtext.join(' '), options: opts, correct, explanation: expl });
+    // Several options marked * make a multiple-select question: all of them are needed for the mark.
+    if (qtext.length && opts.length >= 2 && corrects.length) out.push({ question: qtext.join(' '), options: opts, correct: corrects[0], multi: corrects.length > 1 ? corrects : null, explanation: expl });
   }
   return out;
 }
@@ -489,7 +509,7 @@ router.post('/quizzes/:qid/import', async (req, res) => {
   if (!q) return res.redirect('/admin/courses');
   const list = parseBulk(util.str(req.body.bulk, 200000));
   let pos = (await one('SELECT COALESCE(MAX(position), 0) AS p FROM quiz_questions WHERE quiz_id = ?', q.id)).p;
-  for (const x of list) await insert('INSERT INTO quiz_questions (quiz_id, question, options, correct, explanation, position) VALUES (?,?,?,?,?,?)', q.id, x.question.slice(0, 2000), JSON.stringify(x.options.map((o) => o.slice(0, 500))), x.correct, x.explanation, ++pos);
+  for (const x of list) await insert('INSERT INTO quiz_questions (quiz_id, question, options, correct, correct_multi, explanation, position) VALUES (?,?,?,?,?,?,?)', q.id, x.question.slice(0, 2000), JSON.stringify(x.options.map((o) => o.slice(0, 500))), x.correct, x.multi ? JSON.stringify(x.multi) : null, x.explanation, ++pos);
   req.flash(list.length ? 'success' : 'error', list.length ? `${list.length} questions imported.` : 'No questions found. Check the format (mark the correct option with *).');
   res.redirect(`/admin/quizzes/${q.id}#questions`);
 });

@@ -110,15 +110,19 @@
   }
   form.addEventListener('change', function (e) {
     var t = e.target;
-    if (t.type !== 'radio') return;
-    t.closest('.qcard').querySelectorAll('.opt').forEach(function (o) { o.classList.toggle('sel', o.contains(t)); });
-    var m = document.querySelector('[data-map="' + t.getAttribute('data-q') + '"]'); if (m) m.classList.add('done');
-    post('/answer', { q: t.getAttribute('data-q'), a: t.value }).then(function (j) { if (j.redirect) { submitting = true; window.location.href = j.redirect; } });
+    if (t.type !== 'radio' && t.type !== 'checkbox') return;
+    var card = t.closest('.qcard');
+    card.querySelectorAll('.opt').forEach(function (o) { var i = o.querySelector('input'); o.classList.toggle('sel', Boolean(i && i.checked)); });
+    var value = t.value;
+    if (t.type === 'checkbox') value = Array.prototype.map.call(card.querySelectorAll('input:checked'), function (i) { return i.value; }).join(',');
+    var m = document.querySelector('[data-map="' + t.getAttribute('data-q') + '"]'); if (m) m.classList.toggle('done', Boolean(card.querySelector('input:checked')));
+    post('/answer', { q: t.getAttribute('data-q'), a: value }).then(function (j) { if (j.redirect) { submitting = true; window.location.href = j.redirect; } });
     refreshCount();
   });
   form.addEventListener('submit', function (e) {
     var qs = form.querySelectorAll('.qcard').length;
-    var done = form.querySelectorAll('input:checked').length;
+    var done = 0;
+    form.querySelectorAll('.qcard').forEach(function (c) { if (c.querySelector('input:checked')) done++; });
     if (done < qs && !window.confirm('You answered ' + done + ' of ' + qs + ' questions. Submit anyway?')) { e.preventDefault(); return; }
     submitting = true;
     document.getElementById('submitBtn').disabled = true;

@@ -1,0 +1,697 @@
+{
+ "key": "ai-driven-freelancers-day1-9-v1",
+ "course_slug": "ai-driven-freelancers",
+ "title": "Day 1–9 Quiz: AI-Driven Freelancers",
+ "description": "45 questions from Day 1 to Day 9. 30 minutes, one attempt only. Your trainer opens the quiz for everyone at the same time.",
+ "time_limit_min": 30,
+ "pass_pct": 60,
+ "max_attempts": 1,
+ "max_violations": 3,
+ "show_answers": "after_submit",
+ "is_open": 0,
+ "published": 1,
+ "required": 0,
+ "is_final": 0,
+ "source": "AI_Driven_Freelancers_Day1-9_Quiz_45_Questions.xlsx + AI_Driven_Freelancers_Day1-9_Answer_Key.xlsx",
+ "questions": [
+  {
+   "day": "Day 1",
+   "topic": "Orientation & Interpersonal Skills",
+   "no": 1,
+   "question": "What is the main purpose of interpersonal skills in AI-driven freelancing?",
+   "options": [
+    "Building trust and effective client relationships",
+    "Completing tasks without client communication",
+    "Avoiding feedback from clients",
+    "Using AI instead of human interaction"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "Clear communication and professional interaction build trust and support repeat business."
+  },
+  {
+   "day": "Day 1",
+   "topic": "Orientation & Interpersonal Skills",
+   "no": 2,
+   "question": "A client sends an angry message about a delayed project. What should the freelancer do first?",
+   "options": [
+    "Argue that the delay is not their responsibility",
+    "Listen carefully and acknowledge the client's concern",
+    "Ignore the message",
+    "Immediately cancel the contract"
+   ],
+   "correct": 1,
+   "points": 1,
+   "explanation": "Acknowledging the concern helps establish understanding before resolving the issue."
+  },
+  {
+   "day": "Day 1",
+   "topic": "Orientation & Interpersonal Skills",
+   "no": 3,
+   "question": "What does active listening primarily involve?",
+   "options": [
+    "Interrupting to offer solutions",
+    "Preparing a response without hearing the full message",
+    "Understanding, clarifying and confirming the speaker's message",
+    "Agreeing with every client statement"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "Active listening requires attention, clarification and confirmation."
+  },
+  {
+   "day": "Day 1",
+   "topic": "Orientation & Interpersonal Skills",
+   "no": 4,
+   "question": "The draft-wait-reread-send rule encourages freelancers to review messages before sending them.",
+   "options": [
+    "True",
+    "False"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "Reviewing a message helps identify unclear wording, errors and inappropriate tone."
+  },
+  {
+   "day": "Day 1",
+   "topic": "Orientation & Interpersonal Skills",
+   "no": 5,
+   "question": "Which behaviour is most likely to encourage positive client referrals?",
+   "options": [
+    "Making promises without checking feasibility",
+    "Avoiding responsibility for mistakes",
+    "Delivering professional work and communicating consistently",
+    "Sending frequent unrelated messages"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "Reliable delivery and communication help build client satisfaction and referrals."
+  },
+  {
+   "day": "Day 2",
+   "topic": "Communication & Client-Ready Documents",
+   "no": 6,
+   "question": "Which communication channel is generally most appropriate for confirming a formal project decision?",
+   "options": [
+    "Informal personal chat",
+    "Email",
+    "Unrecorded verbal conversation",
+    "Social media comments"
+   ],
+   "correct": 1,
+   "points": 1,
+   "explanation": "Email provides a retrievable written record of formal decisions."
+  },
+  {
+   "day": "Day 2",
+   "topic": "Communication & Client-Ready Documents",
+   "no": 7,
+   "question": "After an online client meeting, which AI-assisted output is most useful?",
+   "options": [
+    "A general motivational paragraph",
+    "An unverified AI transcript",
+    "A structured meeting summary with decisions and action items",
+    "A promotional social post"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "A structured summary captures decisions, responsibilities and next steps."
+  },
+  {
+   "day": "Day 2",
+   "topic": "Communication & Client-Ready Documents",
+   "no": 8,
+   "question": "A client changes a project deadline. What should the freelancer do in the information tracker?",
+   "options": [
+    "Update the existing record accurately",
+    "Create duplicate client records",
+    "Delete the client history",
+    "Leave the old deadline unchanged"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "Updating the existing record preserves one reliable source of current information."
+  },
+  {
+   "day": "Day 2",
+   "topic": "Communication & Client-Ready Documents",
+   "no": 9,
+   "question": "Which activities belong to the five-step process for finalizing a professional document?",
+   "options": [
+    "Plan the document",
+    "Draft the content",
+    "Edit, format and review the document",
+    "Publish immediately without checking"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "The five stages are Plan, Draft, Edit, Format and Review.",
+   "correct_multi": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "day": "Day 2",
+   "topic": "Communication & Client-Ready Documents",
+   "no": 10,
+   "question": "AI-generated names, numbers and dates should be checked against the original meeting information before sharing a client summary.",
+   "options": [
+    "True",
+    "False"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "Verification prevents inaccurate details from entering client records."
+  },
+  {
+   "day": "Day 3",
+   "topic": "Innovation Mindset & AI Improvements",
+   "no": 11,
+   "question": "In AI-driven freelancing, innovation primarily means:",
+   "options": [
+    "Using every new AI tool immediately",
+    "Improving work through useful ideas, methods or technologies",
+    "Replacing all workflows every week",
+    "Avoiding experimentation"
+   ],
+   "correct": 1,
+   "points": 1,
+   "explanation": "Innovation aims to make work better, faster or more cost-effective."
+  },
+  {
+   "day": "Day 3",
+   "topic": "Innovation Mindset & AI Improvements",
+   "no": 12,
+   "question": "A freelancer spends four hours weekly preparing similar reports manually. What should be the first step in an innovation audit?",
+   "options": [
+    "Purchase expensive automation software",
+    "Stop preparing client reports",
+    "Review the current process and identify bottlenecks",
+    "Hire another freelancer immediately"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "Understanding repetitive tasks and bottlenecks helps identify improvement opportunities."
+  },
+  {
+   "day": "Day 3",
+   "topic": "Innovation Mindset & AI Improvements",
+   "no": 13,
+   "question": "Which set of factors is most useful when evaluating an AI solution's feasibility?",
+   "options": [
+    "Cost, time, skills and tool availability",
+    "Popularity, colour and logo design",
+    "Social media followers and preferences",
+    "Number of tools installed"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "These factors help determine whether the solution can realistically be implemented."
+  },
+  {
+   "day": "Day 3",
+   "topic": "Innovation Mindset & AI Improvements",
+   "no": 14,
+   "question": "Which measurements can help evaluate an AI workflow pilot?",
+   "options": [
+    "Time required to complete the task",
+    "Quality and error rate of the output",
+    "Number of decorative interface elements",
+    "Cost of completing the task"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "Time, quality, error rate and cost provide evidence of operational impact.",
+   "correct_multi": [
+    0,
+    1,
+    3
+   ]
+  },
+  {
+   "day": "Day 3",
+   "topic": "Innovation Mindset & AI Improvements",
+   "no": 15,
+   "question": "Why should an AI-assisted workflow be tested through a small pilot before full adoption?",
+   "options": [
+    "To avoid collecting performance data",
+    "To guarantee the tool will never fail",
+    "To replace every process immediately",
+    "To identify benefits and problems with limited risk"
+   ],
+   "correct": 3,
+   "points": 1,
+   "explanation": "A small pilot provides evidence before wider implementation."
+  },
+  {
+   "day": "Day 4",
+   "topic": "Flexible Working & Emerging AI Technology",
+   "no": 16,
+   "question": "Where should a freelancer look first to understand changes in an AI tool after an update?",
+   "options": [
+    "Unofficial social media rumours",
+    "Official release notes or changelog",
+    "An unrelated advertisement",
+    "An old training presentation"
+   ],
+   "correct": 1,
+   "points": 1,
+   "explanation": "Official release notes document provider changes and new features."
+  },
+  {
+   "day": "Day 4",
+   "topic": "Flexible Working & Emerging AI Technology",
+   "no": 17,
+   "question": "How should a new AI feature be incorporated into an existing workflow?",
+   "options": [
+    "Replace the entire workflow immediately",
+    "Ignore all new features permanently",
+    "Test it on a sample task and update the workflow if effective",
+    "Adopt it without checking limitations"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "Testing provides evidence before changing established working methods."
+  },
+  {
+   "day": "Day 4",
+   "topic": "Flexible Working & Emerging AI Technology",
+   "no": 18,
+   "question": "An AI tool fails to export a document. What should the freelancer do first?",
+   "options": [
+    "Check the error, connection and basic application conditions",
+    "Delete every project file",
+    "Share the client's login credentials publicly",
+    "Abandon the project"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "Safe diagnostic checks are the sensible first troubleshooting step."
+  },
+  {
+   "day": "Day 4",
+   "topic": "Flexible Working & Emerging AI Technology",
+   "no": 19,
+   "question": "Keeping software updated can help maintain security and compatibility.",
+   "options": [
+    "True",
+    "False"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "Updates can provide security patches, bug fixes and compatibility improvements."
+  },
+  {
+   "day": "Day 4",
+   "topic": "Flexible Working & Emerging AI Technology",
+   "no": 20,
+   "question": "A freelancer cannot resolve an integration error after basic troubleshooting. What should a support ticket include?",
+   "options": [
+    "Only the statement that the tool is broken",
+    "The client's password and credentials",
+    "An unrelated screenshot",
+    "Error symptoms, steps taken, environment and relevant evidence"
+   ],
+   "correct": 3,
+   "points": 1,
+   "explanation": "Specific diagnostic information helps support teams investigate the issue."
+  },
+  {
+   "day": "Day 5",
+   "topic": "Client Requirements, Confidentiality & Proprietary Rights",
+   "no": 21,
+   "question": "What should a freelancer do before starting work on a new client brief?",
+   "options": [
+    "Start immediately and make assumptions",
+    "Identify requirements and clarify missing information",
+    "Ask AI to decide the scope",
+    "Send an invoice without reviewing the brief"
+   ],
+   "correct": 1,
+   "points": 1,
+   "explanation": "Requirements should be understood and clarified before work begins."
+  },
+  {
+   "day": "Day 5",
+   "topic": "Client Requirements, Confidentiality & Proprietary Rights",
+   "no": 22,
+   "question": "Before entering client data into an AI tool, what is the safest approach?",
+   "options": [
+    "Paste all data into any free tool",
+    "Remove only the company logo",
+    "Anonymize the data or obtain permission according to client policy",
+    "Share the data with colleagues first"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "Anonymization or explicit authorization helps protect confidential information."
+  },
+  {
+   "day": "Day 5",
+   "topic": "Client Requirements, Confidentiality & Proprietary Rights",
+   "no": 23,
+   "question": "A freelancer is working with two direct competitors. What should they do if a conflict of interest may exist?",
+   "options": [
+    "Hide the situation until payment",
+    "Disclose the potential conflict to the relevant parties",
+    "Reuse both clients' confidential information",
+    "Publish both project briefs"
+   ],
+   "correct": 1,
+   "points": 1,
+   "explanation": "Early disclosure allows the parties to assess and manage the conflict."
+  },
+  {
+   "day": "Day 5",
+   "topic": "Client Requirements, Confidentiality & Proprietary Rights",
+   "no": 24,
+   "question": "Who generally owns paid deliverables after payment?",
+   "options": [
+    "The client, subject to the contract",
+    "The freelancer in every situation",
+    "The freelance platform",
+    "The AI tool provider"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "Ownership depends on the agreement and applicable law; the contract governs the arrangement."
+  },
+  {
+   "day": "Day 5",
+   "topic": "Client Requirements, Confidentiality & Proprietary Rights",
+   "no": 25,
+   "question": "A freelancer wants to display an unpublished client design in a portfolio. What is required?",
+   "options": [
+    "A watermark only",
+    "A social media post",
+    "Permission from a friend",
+    "Explicit client permission"
+   ],
+   "correct": 3,
+   "points": 1,
+   "explanation": "Unpublished client work should not be disclosed or reused without permission."
+  },
+  {
+   "day": "Day 6",
+   "topic": "Delivering Quality Work to Standards",
+   "no": 26,
+   "question": "In freelancing, quality primarily means delivering:",
+   "options": [
+    "Exactly what was agreed with the client",
+    "Whatever AI generates",
+    "Whatever is easiest to produce",
+    "More pages than requested"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "Quality is measured against agreed requirements and applicable standards."
+  },
+  {
+   "day": "Day 6",
+   "topic": "Delivering Quality Work to Standards",
+   "no": 27,
+   "question": "What should a freelancer do before submitting an AI-assisted deliverable?",
+   "options": [
+    "Skip review if AI wrote it",
+    "Re-check the brief and review the deliverable",
+    "Delete the original brief",
+    "Assume the output is correct"
+   ],
+   "correct": 1,
+   "points": 1,
+   "explanation": "The deliverable must be checked against the client's requirements."
+  },
+  {
+   "day": "Day 6",
+   "topic": "Delivering Quality Work to Standards",
+   "no": 28,
+   "question": "What is an AI hallucination?",
+   "options": [
+    "A file format",
+    "A design style",
+    "Confident but incorrect or fabricated output",
+    "A payment method"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "AI can produce plausible-sounding information that is false and needs verification."
+  },
+  {
+   "day": "Day 6",
+   "topic": "Delivering Quality Work to Standards",
+   "no": 29,
+   "question": "For a website project, which standard is an important quality consideration?",
+   "options": [
+    "Copying a competitor's website",
+    "Ignoring mobile users",
+    "Using colours without a design rationale",
+    "Accessibility standards"
+   ],
+   "correct": 3,
+   "points": 1,
+   "explanation": "Accessibility is an important part of professional website quality."
+  },
+  {
+   "day": "Day 6",
+   "topic": "Delivering Quality Work to Standards",
+   "no": 30,
+   "question": "A client requests a revision. What is the most professional response?",
+   "options": [
+    "Clarify the request, make the agreed fix and confirm completion",
+    "Ignore the request",
+    "Argue with the client",
+    "Send the same file again without review"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "Calm clarification and correction support an effective feedback loop."
+  },
+  {
+   "day": "Day 7",
+   "topic": "Professionalism, Honest Information & Realistic Estimation",
+   "no": 31,
+   "question": "Why should a freelancer describe skills and experience honestly?",
+   "options": [
+    "To attract every possible client",
+    "To avoid being assigned any work",
+    "To set realistic expectations and build trust",
+    "To make proposals longer"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "Honest claims reduce delivery risk and protect professional credibility."
+  },
+  {
+   "day": "Day 7",
+   "topic": "Professionalism, Honest Information & Realistic Estimation",
+   "no": 32,
+   "question": "What is a useful starting point for estimating a project's time and cost?",
+   "options": [
+    "Guessing based on the client's budget",
+    "Breaking the project into tasks and estimating each task",
+    "Copying another freelancer's price",
+    "Ignoring review and revision work"
+   ],
+   "correct": 1,
+   "points": 1,
+   "explanation": "A work breakdown structure makes the estimate more realistic and transparent."
+  },
+  {
+   "day": "Day 7",
+   "topic": "Professionalism, Honest Information & Realistic Estimation",
+   "no": 33,
+   "question": "Why might a freelancer add a reasonable time buffer to an estimate?",
+   "options": [
+    "To hide the actual work",
+    "To guarantee extra payment",
+    "To avoid communicating with the client",
+    "To account for uncertainty, review and possible revisions"
+   ],
+   "correct": 3,
+   "points": 1,
+   "explanation": "A buffer helps manage reasonable uncertainty and reduce deadline risk."
+  },
+  {
+   "day": "Day 7",
+   "topic": "Professionalism, Honest Information & Realistic Estimation",
+   "no": 34,
+   "question": "A client requests extra features after approving the original scope. What should the freelancer communicate?",
+   "options": [
+    "The change, its time impact, cost impact and approval requirement",
+    "Nothing until the deadline",
+    "Only that the project is delayed",
+    "That all extra work is automatically free"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "A change request should clearly document scope, time, cost and approval."
+  },
+  {
+   "day": "Day 7",
+   "topic": "Professionalism, Honest Information & Realistic Estimation",
+   "no": 35,
+   "question": "A client asks for a complex project by tomorrow, but the deadline is unrealistic. What should the freelancer do?",
+   "options": [
+    "Promise delivery regardless of feasibility",
+    "Stop replying",
+    "Explain the constraints and propose a realistic timeline or reduced scope",
+    "Claim the work is already complete"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "Professionalism requires honest advice and a feasible alternative."
+  },
+  {
+   "day": "Day 8",
+   "topic": "Code of Conduct, Platform Policies & Responsible AI",
+   "no": 36,
+   "question": "Which behaviour is consistent with a professional freelancer code of conduct?",
+   "options": [
+    "Creating fake reviews",
+    "Respect, honesty, punctuality and confidentiality",
+    "Misrepresenting qualifications",
+    "Sharing client credentials"
+   ],
+   "correct": 1,
+   "points": 1,
+   "explanation": "Professional conduct includes honesty, respect, punctuality and confidentiality."
+  },
+  {
+   "day": "Day 8",
+   "topic": "Code of Conduct, Platform Policies & Responsible AI",
+   "no": 37,
+   "question": "Why should freelancers read a marketplace's Terms of Service?",
+   "options": [
+    "To find ways to bypass platform rules",
+    "To avoid documenting client work",
+    "To understand permitted activities and avoid policy violations",
+    "To copy other freelancers' profiles"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "Understanding platform rules helps prevent violations and account restrictions."
+  },
+  {
+   "day": "Day 8",
+   "topic": "Code of Conduct, Platform Policies & Responsible AI",
+   "no": 38,
+   "question": "What does human-in-the-loop mean when using AI for client work?",
+   "options": [
+    "AI drafts or assists, while a human checks and takes responsibility",
+    "AI makes every decision without review",
+    "The client must operate the AI tool",
+    "Human review is unnecessary"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "Human oversight is essential for checking accuracy, context and suitability."
+  },
+  {
+   "day": "Day 8",
+   "topic": "Code of Conduct, Platform Policies & Responsible AI",
+   "no": 39,
+   "question": "When should a freelancer disclose AI use in a deliverable?",
+   "options": [
+    "Never",
+    "Only after a complaint",
+    "Only when the AI tool asks",
+    "When required by the client, platform, contract or applicable law"
+   ],
+   "correct": 3,
+   "points": 1,
+   "explanation": "Disclosure obligations depend on the relevant requirements and agreements."
+  },
+  {
+   "day": "Day 8",
+   "topic": "Code of Conduct, Platform Policies & Responsible AI",
+   "no": 40,
+   "question": "An AI-generated image contains a biased stereotype about a group of people. What should the freelancer do?",
+   "options": [
+    "Publish it without review",
+    "Review and correct the bias before delivery",
+    "Blame the client",
+    "Remove the project records"
+   ],
+   "correct": 1,
+   "points": 1,
+   "explanation": "Responsible AI use includes identifying and correcting biased or harmful outputs."
+  },
+  {
+   "day": "Day 9",
+   "topic": "AI Freelance Operating System: Folders, Workflow Maps & Tracking",
+   "no": 41,
+   "question": "What is the main benefit of using a standard folder structure for every client?",
+   "options": [
+    "It hides work from clients",
+    "It increases file size",
+    "It saves search time and supports professional handover",
+    "It removes the need for backups"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "Consistent structures reduce search time and make handovers more reliable."
+  },
+  {
+   "day": "Day 9",
+   "topic": "AI Freelance Operating System: Folders, Workflow Maps & Tracking",
+   "no": 42,
+   "question": "Which folder should contain a client's original instructions and project brief?",
+   "options": [
+    "01_Brief",
+    "04_Final",
+    "05_Invoices",
+    "03_Assets"
+   ],
+   "correct": 0,
+   "points": 1,
+   "explanation": "The 01_Brief folder stores the original instructions and brief."
+  },
+  {
+   "day": "Day 9",
+   "topic": "AI Freelance Operating System: Folders, Workflow Maps & Tracking",
+   "no": 43,
+   "question": "What is the first stage in the six-stage freelance project workflow?",
+   "options": [
+    "Production",
+    "Intake",
+    "Client review",
+    "Handover"
+   ],
+   "correct": 1,
+   "points": 1,
+   "explanation": "The workflow begins with intake, when the brief and requirements are received and clarified."
+  },
+  {
+   "day": "Day 9",
+   "topic": "AI Freelance Operating System: Folders, Workflow Maps & Tracking",
+   "no": 44,
+   "question": "When should a freelancer update the project task tracker?",
+   "options": [
+    "Only once a month",
+    "Only when the client asks",
+    "Never, if the work is simple",
+    "At the start and end of each work session"
+   ],
+   "correct": 3,
+   "points": 1,
+   "explanation": "Regular updates keep task status, ownership and deadlines current."
+  },
+  {
+   "day": "Day 9",
+   "topic": "AI Freelance Operating System: Folders, Workflow Maps & Tracking",
+   "no": 45,
+   "question": "Which is the clearest example of a version-controlled file name?",
+   "options": [
+    "final_final_new2",
+    "document1",
+    "AcmeCo_Blog_Post3_v02_20261210",
+    "untitled"
+   ],
+   "correct": 2,
+   "points": 1,
+   "explanation": "A useful filename identifies the client, project, item, version and date."
+  }
+ ]
+}

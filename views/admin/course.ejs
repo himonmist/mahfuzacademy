@@ -38,7 +38,7 @@
         <span class="grow"><%= e.title %> <span class="xs muted"><%= e.type === 'item' ? e.kind : e.type === 'quiz' ? (e.isFinal ? 'final quiz' : 'quiz') + ' · ' + e.timeLimit + ' min · pass ' + e.passPct + '%' : 'assignment · ' + e.maxMarks + ' marks' %></span></span>
         <% if (!e.required) { %><span class="pill">optional</span><% } %><% if (e.preview) { %><span class="pill lime">free preview</span><% } %><% if (!e.published) { %><span class="pill orange">hidden</span><% } %>
         <% if (e.type === 'item') { %><a class="btn btn-sm btn-ghost" href="/admin/items/<%= e.id %>/edit">Edit</a><% } %>
-        <% if (e.type === 'quiz') { %><a class="btn btn-sm btn-ghost" href="/admin/quizzes/<%= e.id %>">Questions & settings</a><a class="btn btn-sm btn-ghost" href="/admin/quizzes/<%= e.id %>/attempts">Attempts</a><% } %>
+        <% if (e.type === 'quiz') { %><% if (!e.isOpen) { %><span class="pill" style="background:#fde2e2;color:#a40000">closed</span><% } %><a class="btn btn-sm btn-ghost" href="/admin/quizzes/<%= e.id %>">Questions & settings</a><a class="btn btn-sm btn-ghost" href="/admin/quizzes/<%= e.id %>/attempts">Attempts</a><% } %>
         <% if (e.type === 'assignment') { %><a class="btn btn-sm btn-ghost" href="/admin/assignments/<%= e.id %>/edit">Edit</a><a class="btn btn-sm btn-ghost" href="/admin/assignments/<%= e.id %>/submissions">Submissions</a><% } %>
         <% if (grp.length > 1) { %><span class="order-btns">
           <form method="post" action="/admin/entries/<%= e.type %>/<%= e.id %>/move"><%- include('partials/csrf') %><input type="hidden" name="dir" value="up"><button class="icon-btn sm" aria-label="Move up" title="Move up" <%= gi === 0 ? 'disabled' : '' %>>↑</button></form>

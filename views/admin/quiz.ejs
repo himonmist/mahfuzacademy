@@ -1,7 +1,20 @@
 <%- include('partials/top') %>
 <p class="small"><a href="/admin/courses/<%= c.id %>">← <%= c.title %></a></p>
 <div class="row between"><h1 class="mt-0"><%= q.is_final ? '🏁' : '❓' %> <%= q.title %></h1><a class="btn btn-sm btn-teal" href="/admin/quizzes/<%= q.id %>/attempts">Attempts & proctoring log</a></div>
-<details class="card"><summary><b>Quiz settings</b></summary>
+<div class="card mt-2" style="border-left:8px solid <%= Number(q.is_open) && q.published ? 'var(--green)' : 'var(--red)' %>">
+  <div class="row between" style="flex-wrap:wrap;gap:.8rem">
+    <div>
+      <div style="font-size:1.3rem;font-weight:800"><%= Number(q.is_open) && q.published ? '🟢 OPEN: learners can start this quiz' : '🔴 CLOSED: learners see the rules but cannot start' %></div>
+      <div class="small muted"><%= q.time_limit_min %> min · <%= q.max_attempts ? q.max_attempts + ' attempt' + (q.max_attempts === 1 ? '' : 's') : 'unlimited attempts' %> · auto-submit after <%= q.max_violations || '∞' %> integrity events<%= q.opened_at ? ' · last opened ' + util.fmtDateTime(q.opened_at) : '' %></div>
+      <div class="small mt-1">⏳ In progress: <b><%= live.running %></b> · ✅ Submitted: <b><%= live.done %></b> · 🎉 Passed: <b><%= live.passed %></b> <a class="xs" href="/admin/quizzes/<%= q.id %>">refresh</a></div>
+    </div>
+    <form method="post" action="/admin/quizzes/<%= q.id %>/open" <%- Number(q.is_open) && q.published ? 'data-confirm="Close this quiz? No new attempts can start; quizzes already running finish normally."' : 'data-confirm="Open this quiz now? Every enrolled learner can start it immediately."' %>><%- include('partials/csrf') %>
+      <input type="hidden" name="open" value="<%= Number(q.is_open) && q.published ? '0' : '1' %>">
+      <button class="btn <%= Number(q.is_open) && q.published ? 'btn-danger' : 'btn-orange' %>" style="font-size:1.1rem"><%= Number(q.is_open) && q.published ? '🔒 Close quiz' : '▶ Open quiz now' %></button>
+    </form>
+  </div>
+</div>
+<details class="card mt-2"><summary><b>Quiz settings</b></summary>
 <form method="post" action="/admin/quizzes/<%= q.id %>" class="mt-2"><%- include('partials/csrf') %><%- include('partials/quiz-fields') %><button class="btn btn-sm btn-orange mt-1">Save settings</button></form>
 <form method="post" action="/admin/quizzes/<%= q.id %>/delete" data-confirm="Delete this quiz with all questions and attempts?" class="mt-2"><%- include('partials/csrf') %><button class="btn btn-sm btn-danger">Delete quiz</button></form>
 </details>
@@ -9,7 +22,8 @@
 <% if (q.questions_per_attempt && q.questions_per_attempt > questions.length) { %><div class="banner view">Each attempt asks <%= q.questions_per_attempt %> questions but the bank only has <%= questions.length %>.</div><% } %>
 <% questions.forEach((x, i) => { %>
 <div class="card mt-1"><div class="row between"><b><%= i + 1 %>. <%= x.question %></b><span class="row" style="gap:.3rem"><span class="pill"><%= x.points %> pt</span><form method="post" action="/admin/questions/<%= x.id %>/delete" data-confirm="Delete this question?"><%- include('partials/csrf') %><button class="link-btn xs">Delete</button></form></span></div>
-  <ol type="A" class="small"><% x.options.forEach((o, k) => { %><li style="<%= k === x.correct ? 'color:var(--green);font-weight:700' : '' %>"><%= o %><%= k === x.correct ? ' ✓' : '' %></li><% }) %></ol>
+  <% const ok = (k) => (x.multi ? x.multi.includes(k) : k === x.correct); %><% if (x.multi) { %><span class="pill">multiple answers</span><% } %>
+  <ol type="A" class="small"><% x.options.forEach((o, k) => { %><li style="<%= ok(k) ? 'color:var(--green);font-weight:700' : '' %>"><%= o %><%= ok(k) ? ' ✓' : '' %></li><% }) %></ol>
   <% if (x.explanation) { %><p class="xs muted">💡 <%= x.explanation %></p><% } %></div>
 <% }) %>
 <div class="grid g2 mt-2">
@@ -20,7 +34,7 @@
   <div class="grid g2 mt-1"><div class="field"><label>Points</label><input type="number" name="points" min="1" max="100" value="1"></div><div class="field"><label>Explanation</label><input name="explanation"></div></div>
   <button class="btn btn-orange">Add question</button></form>
 <form class="card" method="post" action="/admin/quizzes/<%= q.id %>/import"><%- include('partials/csrf') %><h3>⚡ Bulk import</h3>
-  <p class="small muted">Paste questions separated by a blank line. Mark the correct option with <code>*</code>.</p>
+  <p class="small muted">Paste questions separated by a blank line. Mark the correct option with <code>*</code>; mark several with <code>*</code> for a multiple-answer question.</p>
   <textarea name="bulk" rows="12" placeholder="What does LLM stand for?&#10;A) Low Level Machine&#10;*B) Large Language Model&#10;C) Linear Logic Model&#10;Explanation: LLMs are trained on large text corpora.&#10;&#10;Next question…"></textarea>
   <button class="btn btn-teal mt-1">Import</button></form>
 </div>

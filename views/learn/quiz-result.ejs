@@ -19,7 +19,8 @@
     <h2 class="mt-4">Answer review</h2>
     <% review.forEach((q, i) => { %>
       <div class="card mt-2"><b><%= i + 1 %>. <%= q.text %></b> <%= q.ok ? '✅' : '❌' %>
-        <% q.options.forEach((o, k) => { %><div class="review-opt <%= k === q.correct ? 'correct' : k === q.chosen ? 'wrong' : '' %>"><%= o %><%= k === q.chosen ? ' ← your answer' : '' %></div><% }) %>
+        <% if (q.multi) { %><div class="xs muted">Multiple answers: all correct options were needed for the mark.</div><% } %>
+        <% q.options.forEach((o, k) => { %><div class="review-opt <%= q.isCorrect(k) ? 'correct' : q.isChosen(k) ? 'wrong' : '' %>"><%= o %><%= q.isChosen(k) ? ' ← your answer' : '' %></div><% }) %>
         <% if (q.explanation) { %><p class="small muted mt-1">💡 <%= q.explanation %></p><% } %>
       </div>
     <% }) %>

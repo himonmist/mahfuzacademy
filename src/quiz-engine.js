@@ -33,15 +33,34 @@ function buildLayout(questions, { perAttempt = null, shuffle: mix = true, rnd = 
   });
 }
 
-/** Validates an answer (displayed position) for question qid in this layout. */
-function cleanAnswer(layout, qid, value) {
+/** The correct options of a question: an array for multiple-select questions, else null. */
+function multiOf(q) {
+  if (!q || !q.correct_multi) return null;
+  try { const v = JSON.parse(q.correct_multi); return Array.isArray(v) && v.length ? v.map(Number) : null; } catch { return null; }
+}
+
+/**
+ * Validates an answer (displayed positions) for question qid in this layout.
+ * Single: one position. Multiple (multi = true): an array, or a "0,2" string; returns a sorted array of positions.
+ */
+function cleanAnswer(layout, qid, value, multi = false) {
   const slot = layout.find((x) => x.q === Number(qid));
-  if (!slot || !/^\d{1,2}$/.test(String(value))) return null;
+  if (!slot) return null;
+  if (multi) {
+    const list = Array.isArray(value) ? value : String(value === undefined || value === null ? '' : value).split(',').filter((s) => s !== '');
+    if (list.length > slot.o.length || !list.every((x) => /^\d{1,2}$/.test(String(x)))) return null;
+    const v = [...new Set(list.map(Number))].sort((x, y) => x - y);
+    return v.every((x) => x >= 0 && x < slot.o.length) ? v : null;
+  }
+  if (!/^\d{1,2}$/.test(String(value))) return null;
   const v = Number(value);
   return v >= 0 && v < slot.o.length ? v : null;
 }
 
-/** Grades answers { qid: displayedPosition }. byId: Map(id -> { correct, points }). */
+/**
+ * Grades answers { qid: displayedPosition | [displayedPositions] }. byId: Map(id -> { correct, correct_multi, points }).
+ * A multiple-select question scores only when exactly the correct options are chosen.
+ */
 function grade(layout, answers, byId) {
   let score = 0;
   let total = 0;
@@ -49,7 +68,17 @@ function grade(layout, answers, byId) {
     const q = byId.get(slot.q);
     const pts = q ? Math.max(1, Number(q.points) || 1) : 0;
     total += pts;
-    const shown = answers && answers[slot.q] !== undefined && answers[slot.q] !== null ? Number(answers[slot.q]) : null;
+    const raw = answers ? answers[slot.q] : undefined;
+    const multi = multiOf(q);
+    if (multi) {
+      const shown = Array.isArray(raw) ? raw.map(Number).filter((x) => x >= 0 && x < slot.o.length) : [];
+      const chosen = shown.map((x) => slot.o[x]).sort((x, y) => x - y);
+      const want = [...multi].sort((x, y) => x - y);
+      const ok = chosen.length === want.length && chosen.every((x, i) => x === want[i]);
+      if (ok) score += pts;
+      return { q: slot.q, chosen, correct: want, ok, multi: true };
+    }
+    const shown = raw !== undefined && raw !== null && !Array.isArray(raw) ? Number(raw) : null;
     const chosen = shown !== null && shown >= 0 && shown < slot.o.length ? slot.o[shown] : null;
     const ok = q !== undefined && chosen !== null && chosen === Number(q.correct);
     if (ok) score += pts;
@@ -58,4 +87,4 @@ function grade(layout, answers, byId) {
   return { score, total, pct: total ? Math.round((score / total) * 100) : 0, details };
 }
 
-module.exports = { VIOLATIONS, violationKind, buildLayout, cleanAnswer, grade };
+module.exports = { VIOLATIONS, violationKind, buildLayout, cleanAnswer, grade, multiOf };
