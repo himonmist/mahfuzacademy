@@ -5,6 +5,22 @@
   <div><h1 class="mt-0"><%= c.title %></h1><p class="muted"><span class="pill <%= c.status === 'published' ? 'green' : '' %>"><%= c.status %></span> · <%= { online: 'Online', physical: 'In-person', hybrid: 'Blended' }[c.delivery_mode] %> · <%= util.money(price(c)) %> · completion at <%= c.completion_pct %>% · certificate: <%= c.cert_rule %></p></div>
   <div class="row"><a class="btn btn-sm btn-ghost" href="/admin/courses/<%= c.id %>/edit">Edit details</a><a class="btn btn-sm btn-teal" href="/admin/courses/<%= c.id %>/learners">Learners (<%= stats.learners %>)</a><% if (c.total_classes) { %><a class="btn btn-sm btn-orange" href="/admin/courses/<%= c.id %>/attendance">🙋 Attendance (<%= c.total_classes %> classes)</a><% } %><a class="btn btn-sm btn-ghost" href="/admin/courses/<%= c.id %>/import">📥 Import from Word</a><a class="btn btn-sm btn-violet" href="/admin/courses/<%= c.id %>/certificate">🎓 Certificate design</a><a class="btn btn-sm btn-teal" href="/admin/courses/<%= c.id %>/reports">📊 Reports</a><a class="btn btn-sm btn-orange" href="/admin/courses/<%= c.id %>/evaluation">🏆 Evaluation &amp; leaderboard</a><a class="btn btn-sm btn-ghost" href="/learn/<%= c.id %>" target="_blank" rel="noopener">Preview as learner ↗</a><a class="btn btn-sm btn-ghost" href="/courses/<%= c.slug %>" target="_blank" rel="noopener">Sales page ↗</a></div>
 </div>
+<% const examQuizzes = (cur.sections.find((s) => !s.id) || { entries: [] }).entries.filter((e) => e.type === 'quiz'); %>
+<% if (examQuizzes.length) { %>
+<div class="card mt-2" id="exams" style="border-top:6px solid var(--orange)">
+  <h3 class="mt-0">📝 Exams & quizzes</h3>
+  <% examQuizzes.forEach((e) => { const on = e.isOpen && e.published; %>
+  <div class="row between mt-1" style="flex-wrap:wrap;gap:.6rem;border-top:1px solid #eee;padding-top:.6rem">
+    <div><b><%= e.title %></b><br><span class="small <%= on ? '' : 'muted' %>"><%= on ? '🟢 OPEN: learners can start' : '🔴 CLOSED' %> · <%= e.timeLimit %> min · <%= e.maxAttempts ? e.maxAttempts + ' attempt' + (e.maxAttempts === 1 ? '' : 's') : 'unlimited' %></span></div>
+    <div class="row" style="gap:.4rem;flex-wrap:wrap">
+      <form method="post" action="/admin/quizzes/<%= e.id %>/open" data-confirm="<%= on ? 'Close this quiz? No new attempts can start; quizzes already running finish normally.' : 'Open this quiz now? Every enrolled learner can start it immediately.' %>"><%- include('partials/csrf') %><input type="hidden" name="open" value="<%= on ? '0' : '1' %>"><input type="hidden" name="back" value="course"><button class="btn btn-sm <%= on ? 'btn-danger' : 'btn-orange' %>"><%= on ? '🔒 Close quiz' : '▶ Open quiz now' %></button></form>
+      <a class="btn btn-sm btn-ghost" href="/admin/quizzes/<%= e.id %>">Questions & live status</a>
+      <a class="btn btn-sm btn-teal" href="/admin/quizzes/<%= e.id %>/attempts">Results</a>
+    </div>
+  </div>
+  <% }) %>
+</div>
+<% } %>
 <div class="grid g4 mt-2">
   <div class="kpi"><b><%= stats.learners %></b><span>Active learners</span></div>
   <div class="kpi" style="--c:var(--green)"><b><%= stats.completed %></b><span>Completed</span></div>

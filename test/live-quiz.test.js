@@ -140,3 +140,15 @@ test('saving quiz settings keeps the open switch; bulk import marks several * as
   const q = await db.one("SELECT * FROM quiz_questions WHERE quiz_id = ? AND question = 'Pick the AI tools'", quiz.id);
   assert.equal(q.correct_multi, '[0,2]');
 });
+
+test('the course admin page shows the exam with its open switch near the top', async () => {
+  const quiz = await db.one('SELECT * FROM quizzes WHERE course_id = ? AND title = ?', course.id, DATA.title);
+  await db.run('UPDATE quizzes SET is_open = 0 WHERE id = ?', quiz.id);
+  const r = await admin.get(`/admin/courses/${course.id}`);
+  const i = r.text.indexOf('Exams & quizzes');
+  assert.ok(i > 0 && i < r.text.indexOf('Curriculum</h2>'));
+  assert.match(r.text.slice(i, i + 3000), /Open quiz now/);
+  const back = await admin.post(`/admin/quizzes/${quiz.id}/open`, { open: '1', back: 'course' });
+  assert.equal(back.location, `/admin/courses/${course.id}`);
+  await db.run('UPDATE quizzes SET is_open = 0 WHERE id = ?', quiz.id);
+});
