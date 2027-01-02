@@ -30,7 +30,7 @@ function check(file) {
   if (x.slug && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(x.slug)) err('slug must be lowercase words joined by hyphens');
   if (x.slug && x.slug.length > 70) warn(`slug is long (${x.slug.length} chars)`);
   if (x.publish_at && !q.publishTime(x.publish_at)) err('publish_at must be a date like 2026-12-10');
-  if (x.review && !['pending', 'approved', 'changes'].includes(x.review)) err('review must be pending, approved or changes');
+  if (x.review && !['pending', 'ready', 'approved', 'changes'].includes(x.review)) err('review must be pending, ready, approved or changes');
   if (path.basename(file) !== `${x.publish_at}-${x.slug}.md`) warn(`file name should be ${x.publish_at}-${x.slug}.md`);
 
   // unique slug and focus keyword across launch articles and the queue

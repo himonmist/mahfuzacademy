@@ -20,8 +20,9 @@ read it as a sceptical editor and as a busy professional in Bangladesh who found
    - **Format.** Only the blog's Markdown subset; headings in a logical order; cover image exists and shows the topic (open it with Read).
 3. Decide:
    - Small problems (typos, a weak sentence, a missing link, a wrong number you can verify): fix them yourself with Edit, re-run the checker.
-   - Then, if it is accurate, safe and ready: set `review: approved` and write a one-line `reviewer_notes:` (what you checked or fixed).
+   - Then, if it is accurate, safe and ready: set `review: ready` and write a one-line `reviewer_notes:` (what you checked or fixed).
+     Never set `review: approved`: only the owner approves a post for publishing (docs/BLOG-AGENTS.md, step 4).
    - If it needs real rewriting (wrong facts you cannot fix, thin content, wrong intent): set `review: changes`, put the required changes in
-     `reviewer_notes:` as a short numbered list on one line, and do not approve.
-4. Reply with: verdict (approved / changes), what you fixed, what still worries you (if anything), and the final checker result.
+     `reviewer_notes:` as a short numbered list on one line, and do not mark it ready.
+4. Reply with: verdict (ready / changes), what you fixed, what still worries you (if anything), and the final checker result.
 Do not commit, push or edit LOG.md; the orchestrator does that.

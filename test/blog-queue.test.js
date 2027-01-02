@@ -36,6 +36,7 @@ test.before(async () => {
   fs.writeFileSync(path.join(dir, '2026-01-01-live-one.md'), art('live-one', '2026-01-01'));
   fs.writeFileSync(path.join(dir, '2999-01-01-future-one.md'), art('future-one', '2999-01-01'));
   fs.writeFileSync(path.join(dir, '2026-01-02-pending-one.md'), art('pending-one', '2026-01-02', 'pending'));
+  fs.writeFileSync(path.join(dir, '2026-01-02-ready-one.md'), art('ready-one', '2026-01-02', 'ready'));
   fs.writeFileSync(path.join(dir, '2026-01-03-broken.md'), 'no front matter');
   fs.writeFileSync(path.join(dir, 'LOG.md'), '# log');
 });
@@ -55,6 +56,7 @@ test('sync adds approved articles once, keeps future ones hidden, skips pending 
   const added = await q.sync(db, dir);
   assert.deepEqual(added.sort(), ['future-one', 'live-one']);
   assert.equal(await db.one("SELECT id FROM posts WHERE slug = 'pending-one'"), undefined);
+  assert.equal(await db.one("SELECT id FROM posts WHERE slug = 'ready-one'"), undefined, 'a reviewer-ready draft waits for the owner');
   const c = new Client();
   assert.equal((await c.get('/blog/live-one')).status, 200);
   assert.equal((await c.get('/blog/future-one')).status, 404);
