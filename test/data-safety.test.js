@@ -222,3 +222,21 @@ test('database setting: NEON_DATABASE_URL wins, a mysql:// DATABASE_URL from the
     for (const k of keys) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
   }
 });
+
+test('file cache: by default it lives outside the app folder, so a redeploy does not empty it', () => {
+  const path = require('node:path');
+  const os = require('node:os');
+  const storage = require('../src/storage');
+  const saved = process.env.FILE_CACHE_DIR;
+  try {
+    delete process.env.FILE_CACHE_DIR;
+    const dir = storage.pickCacheDir();
+    const appRoot = path.resolve(__dirname, '..');
+    assert.ok(!dir.startsWith(appRoot + path.sep), 'default cache is outside the app folder');
+    assert.equal(dir, path.join(os.homedir(), '.mahfuzacademy', 'file-cache'));
+    process.env.FILE_CACHE_DIR = 'off';
+    assert.equal(storage.pickCacheDir(), null);
+  } finally {
+    if (saved === undefined) delete process.env.FILE_CACHE_DIR; else process.env.FILE_CACHE_DIR = saved;
+  }
+});

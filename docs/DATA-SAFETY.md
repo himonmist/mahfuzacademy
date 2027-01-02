@@ -70,3 +70,7 @@ Open https://mahfuzacademy.site/healthz. It shows `"ok":true` when the database 
 
 - **`"database_url":"mysql"` or `"missing"`:** Hostinger can set `DATABASE_URL` itself when a MySQL database is linked to the site. Add a variable named **`NEON_DATABASE_URL`** with the Neon string that starts with `postgresql://`. The app always prefers that name and ignores a MySQL `DATABASE_URL`. Redeploy afterwards.
 - **A Neon error code with `"database_url":"postgresql"`:** Neon is down or paused, for example at the monthly transfer limit. Check the Neon console.
+
+## 7. File cache and Neon transfer
+
+Uploaded files are cached on the Hostinger server's disk in `~/.mahfuzacademy/file-cache`, in the server user's home folder. This is outside the app folder, so a redeploy does not empty it. Until January 2027 the cache sat inside the app folder, and every deploy wiped it, so each deploy pulled every file from Neon again. `/healthz` shows `file_cache.where` and the number of cached files. To choose another folder, set `FILE_CACHE_DIR`; to turn the cache off, set it to `off`.

@@ -18,8 +18,30 @@ const MAX_MB = Number(process.env.MAX_UPLOAD_MB || 60);
  * month on the free plan) for queries instead of re-sending every PDF on every page view.
  * FILE_CACHE_DIR=off turns it off.
  */
-const CACHE_DIR = process.env.FILE_CACHE_DIR === 'off' ? null
-  : process.env.FILE_CACHE_DIR || path.join(__dirname, '..', 'data', 'file-cache');
+const APP_ROOT = path.resolve(__dirname, '..');
+/**
+ * Where the cache lives. Default: a folder in the server user's home directory, OUTSIDE the app folder, because a
+ * Hostinger deploy replaces the app folder and would empty the cache (every file then comes from Neon again).
+ * Falls back to data/file-cache inside the app when the home folder cannot be written.
+ */
+function pickCacheDir() {
+  if (process.env.FILE_CACHE_DIR === 'off') return null;
+  if (process.env.FILE_CACHE_DIR) return path.resolve(process.env.FILE_CACHE_DIR);
+  const inside = path.join(APP_ROOT, 'data', 'file-cache');
+  try {
+    const home = require('node:os').homedir();
+    const dir = path.join(home, '.mahfuzacademy', 'file-cache');
+    if (!home || dir.startsWith(APP_ROOT + path.sep)) return inside;
+    fs.mkdirSync(dir, { recursive: true });
+    fs.accessSync(dir, fs.constants.W_OK);
+    return dir;
+  } catch {
+    return inside;
+  }
+}
+const CACHE_DIR = pickCacheDir();
+/** Whether the cache survives a redeploy (it is outside the app folder). */
+const cacheKeptOnDeploy = () => Boolean(CACHE_DIR) && !path.resolve(CACHE_DIR).startsWith(APP_ROOT + path.sep);
 // the name carries the content hash, so a reused id (restored or reset database) never serves another file's bytes
 const cachePath = (f) => path.join(CACHE_DIR, `${Number(f.id)}-${Number(f.size_bytes)}-${String(f.sha256 || 'nosha').replace(/[^a-f0-9]/gi, '').slice(0, 24)}`);
 const filling = new Map();
@@ -62,7 +84,8 @@ async function ensureCached(file) {
 function cacheStatus() {
   if (!CACHE_DIR) return { state: 'off' };
   if (cacheBroken) return { state: 'broken' };
-  try { return { state: 'on', files: fs.readdirSync(CACHE_DIR).filter((f) => !f.endsWith('.tmp')).length }; } catch { return { state: 'on', files: 0 }; }
+  const where = cacheKeptOnDeploy() ? 'outside app (kept on deploy)' : 'inside app (emptied on deploy)';
+  try { return { state: 'on', where, files: fs.readdirSync(CACHE_DIR).filter((f) => !f.endsWith('.tmp')).length }; } catch { return { state: 'on', where, files: 0 }; }
 }
 function dropCache(id) {
   if (!CACHE_DIR) return;
@@ -263,4 +286,4 @@ function lessonHtml(body) {
   return /<[a-z][\s\S]*>/i.test(body) ? sanitizeHtml(body) : require('./util').esc(body).replace(/\n/g, '<br>');
 }
 
-module.exports = { CACHE_DIR, cacheStatus, readFile, isPngOrJpeg, lessonHtml, CHUNK, MAX_MB, sniffKind, sanitizeHtml, embedUrl, saveFile, fileMeta, streamFile, deleteFile };
+module.exports = { CACHE_DIR, cacheStatus, cacheKeptOnDeploy, pickCacheDir, readFile, isPngOrJpeg, lessonHtml, CHUNK, MAX_MB, sniffKind, sanitizeHtml, embedUrl, saveFile, fileMeta, streamFile, deleteFile };
