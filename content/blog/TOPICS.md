@@ -13,7 +13,7 @@ ChatGPT for government officers, AI for doctors, prompt writing, corporate AI tr
 | 4 | [x] | Using AI in Bangla: which tools understand Bangla well, and how to get better answers | AI in Bangla | Prompting | green |
 | 5 | [x] | AI for small business and F-commerce sellers in Bangladesh | AI for small business | Business | orange |
 | 6 | [x] | AI for HR teams in Bangladesh: job descriptions, screening and policies without bias | AI for HR | Business | sky |
-| 7 | [ ] | How students in Bangladesh can study with AI without cheating | AI for students | Education | green |
+| 7 | [x] | How students in Bangladesh can study with AI without cheating | AI for students | Education | green |
 | 8 | [ ] | Keeping office data safe when you use AI: a checklist for Bangladeshi organisations | AI data privacy | Governance | violet |
 | 9 | [ ] | AI agents explained for Bangladeshi businesses: what they can and cannot do yet | AI agents for business | Business | teal |
 | 10 | [ ] | Excel and data analysis with AI, no coding needed | AI for Excel | Productivity | teal |
